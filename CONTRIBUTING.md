@@ -82,7 +82,8 @@ Rules:
 - On each update, roll up comments: collapse older changelog entries into one line and keep "How it works" compact
 - The top changelog entry must start with the header Version and Date, in the form `--   x.y  YYYY-Mon-DD  ...`. Older entries keep only the version
 - Use plain `--` line comments everywhere. Never use `[[ ]]` block-comment markers, except the TODO block: exactly one per header, directly after the Date line and before `Changelog`. Format it as `--[[` on its own line, then `TODO:`, then one `- ` bullet per planning note (or the placeholder `- insert planning notes here between revisions.` when nothing is planned), then `]]` on its own line. Do not add blank `--` lines around the block
-- Run `python3 tools/checkHeaders.py` and `python3 tools/testCheckHeaders.py` after any change. The checker checks the GPL notice, header line order, TODO block format, version numbers and top changelog entries in every `.lua` file. It also checks the loader `PLUGINS` lists and README plugin rows against the plugin files, plus the header template in this file and the README license text. The GitHub Actions workflow runs the checker and its tests automatically on pushes and pull requests
+- Run `python3 tools/checkHeaders.py` and `python3 tools/testCheckHeaders.py` after any change. The checker checks the GPL notice, header line order, TODO block format, version numbers and top changelog entries in every `.lua` file. It also checks the loader `PLUGINS` lists and README plugin rows against the plugin files, plus the header template in this file and the README license text. With Lua 5.1 installed, also run `lua5.1 tools/testPlugins.lua`; it loads every plugin with a stub Rune API and checks load lines, help, and toggles
+- The GitHub Actions workflow runs the header checker, its tests, Lua 5.1 syntax checks, and the plugin smoke tests automatically on pushes and pull requests
 
 ### Commands and toggles
 

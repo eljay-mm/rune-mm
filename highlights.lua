@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/highlights.lua
 -- Purpose: Highlights configured items and mobs in game output for easy recognition based on static configuration for all characters.
 -- Version: 2.9
@@ -7,7 +23,7 @@ TODO:
 - Consider moving phrase data into a compact, validated source format.
 ]]
 -- Changelog:
---   2.9  Highlights phrases from multiple categories independently on one line.
+--   2.9  2026-Oct-25  Highlights phrases from multiple categories independently on one line.
 --   2.8  Phrase-only colouring and footer trigger count recorded; help rows use SHORT; size pass.
 --   2.2-2.7  Toggles, load time in footer, lazy lookups, annwnQuestSearch display, size pass.
 --   2.0-2.1  Original release; repo-standard header.

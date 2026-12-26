@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/shopListPicker.lua
 -- Purpose: Turns a shop's or quest shop's item list into a searchable picker with identify and buy actions, for repeat purchases (thesis shops excluded).
 -- Version: 1.13
@@ -7,7 +23,7 @@ TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.13 Quest shops ("quest list", cost in qp) are captured too; commands become "quest identify <n>" and
+--   1.13  2026-Nov-08  Quest shops ("quest list", cost in qp) are captured too; commands become "quest identify <n>" and
 --        "quest buy <n>" for them (the list type follows the cost currency, see KINDS).
 --   1.9-1.12  Action menu (Identify default, Buy, Back), persistent mode menu|buy|id (default id), "shop identify".
 --   1.0-1.8  New plugin (based on researchNotesPicker.lua v1.7, opposite trigger), persistent on/off and debug,

@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/highlightCustom.lua
 -- Purpose: Highlight words and phrases in game output on the fly per-character.
 -- Version: 1.7
@@ -7,14 +23,14 @@ TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.7  Remove the unsupported charname command from help and error text.
+--   1.7  2026-Oct-25  Remove the unsupported charname command from help and error text.
 --   1.6  Fix punctuation boundaries, validate stored data, and harden callbacks.
 --   1.5  Brought to standard, trimmed under 16000 bytes, help within 76
 --        columns, shared helpers; behaviour unchanged.
 --   1.4  Removed the manual charname set command.
 --   1.3  Per-character saving via charname.lua.
 --   1.2  One combined trigger; grouped export.  1.1  Export.
---   1.0  Convert the MUSHclient Highlighter_MM plugin to Rune.
+--   1.0  First version, inspired by the MUSHclient Highlighter_MM plugin.
 --
 -- How it works:
 --   * Inspired by the MUSHclient plugin by Enelya.

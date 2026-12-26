@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/myExamplePlugin.lua
 -- Purpose: Provide a baseline template for rune-mm plugins.
 -- Version: 1.1
@@ -7,7 +23,7 @@ TODO:
 - Replace the example setting and state with plugin-specific behavior.
 ]]
 -- Changelog:
---   1.1  Corrected command handling, persistence, and load-time reporting.
+--   1.1  2026-Oct-26  Corrected command handling, persistence, and load-time reporting.
 --   1.0  Initial baseline template delivery.
 --
 -- How it works:

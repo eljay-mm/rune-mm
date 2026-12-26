@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/annwnQuestSearch.lua
 -- Purpose: Looks up the quest you are reading about on annwn.info, as a clipboard copy and clickable link
 -- Version: 2.9
@@ -7,7 +23,7 @@ TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.9  Added the required short-alias help row and changed settings writes
+--   2.9  2026-Oct-25  Added the required short-alias help row and changed settings writes
 --        to read and mutate the latest stored table.
 --   2.8  Added standard help footer with trigger count and measured load time;
 --        persisted the debug setting and added explicit debug on|off support.

@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/spellTLAs.lua
 -- Purpose: General spell Three Letter Aliases, optionally targettable.
 -- Version: 3.9
@@ -7,7 +23,7 @@ TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   3.9  Match longer spell aliases before shorter prefixes.
+--   3.9  2026-Oct-21  Match longer spell aliases before shorter prefixes.
 --   3.8  Standard pass: NAME/SHORT constants, help footer, load-time reporting, and cyan loader prefix.
 --   3.7  Standard pass: spellTLAs command (short alias spell), on/off and debug persisted, loader line, version footer.
 --   3.6  Repo-style header and command summary cleanup; behavior preserved.

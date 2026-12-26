@@ -24,13 +24,29 @@ This repository (https://github.com/eljay-mm/rune-mm) is a collection of Lua plu
 - Put each plugin file directly in `eljayPlugins/`. The repository root *is* that directory once cloned into `~/.config/rune/eljayPlugins`, so files sit at the top level of the repo, never nested
 - Use the filename format: `eljayPlugins/<camelName>.lua`
 - Keep the plugin name in the same style as the rest of the repo: short, camel-cased, and descriptive
-- Keep every plugin file, companions included, under 16,000 bytes. If a plugin would exceed that, move rarely used code into a companion file in `eljayPlugins/` that the main plugin `require`s on first use. A companion follows the same header and help rules as a plugin. It must also be listed in `PLUGINS`
+- Move rarely used code into a companion file in `eljayPlugins/` that the main plugin `require`s on first use. A companion follows the same header and help rules as a plugin. It must also be listed in `PLUGINS`
 
 ### Header format
 
-Every plugin must begin with the same header pattern:
+Every `.lua` file must begin with the GPL-3.0-or-later license notice (see `LICENSE`), then a blank line. Every plugin continues with the same header pattern (`personal.lua` is a config template and needs only the notice):
 
 ```lua
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/<camelName>.lua
 -- Purpose: ...
 -- Version: x.y
@@ -40,7 +56,7 @@ TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   x.y  ...
+--   x.y  YYYY-Mon-DD  ...
 --
 -- How it works:
 --   * ...
@@ -58,13 +74,15 @@ TODO:
 ```
 
 Rules:
-- The first four comment lines are Filename, Purpose, Version and Date, in that order
+- After the license notice and a blank line, the first four header comment lines are Filename, Purpose, Version and Date, in that order
 - Include a bulleted "How it works" summary in the header, in the repo's existing style, that matches the `Purpose` line
 - Keep any existing "Inspired by" line in the "How it works" section
 - If the plugin needs another plugin or an alias defined elsewhere, say so in "How it works". Do the same for any required export command (for example `export TERM=xterm-256color`)
 - List every command in the header exactly as the help screen shows it: sections and one row per command, including the short alias row. Never compress the list. List constants at the top that are meant to be tweaked under "Tweaks"
 - On each update, roll up comments: collapse older changelog entries into one line and keep "How it works" compact
-- Use plain `--` line comments everywhere. Never use `[[ ]]` block-comment markers, except the Todo block: exactly one per header, after the first four lines and before `Changelog`, holding the planning notes for the next pass, or the placeholder `- insert planning notes here between revisions.` when nothing is planned
+- The top changelog entry must start with the header Version and Date, in the form `--   x.y  YYYY-Mon-DD  ...`. Older entries keep only the version
+- Use plain `--` line comments everywhere. Never use `[[ ]]` block-comment markers, except the TODO block: exactly one per header, directly after the Date line and before `Changelog`. Format it as `--[[` on its own line, then `TODO:`, then one `- ` bullet per planning note (or the placeholder `- insert planning notes here between revisions.` when nothing is planned), then `]]` on its own line. Do not add blank `--` lines around the block
+- Run `python3 tools/checkHeaders.py` and `python3 tools/testCheckHeaders.py` after any change. The checker checks the GPL notice, header line order, TODO block format, version numbers and top changelog entries in every `.lua` file. It also checks the loader `PLUGINS` lists and README plugin rows against the plugin files, plus the header template in this file and the README license text. The GitHub Actions workflow runs the checker and its tests automatically on pushes and pull requests
 
 ### Commands and toggles
 
@@ -211,6 +229,7 @@ A plugin file does nothing until it is loaded:
 - Add its name, and the name of any companion file, to the `PLUGINS` list in `initEljay.lua`, keeping the list alphabetical. Move it lower only if it depends on another plugin having loaded first
 - Add or update its row in the README plugin table. The "What it does" text is the `Purpose` line, shortened and without commands
 - To disable a plugin, comment out or delete its name in the `PLUGINS` list
+- Keep the `PLUGINS` lists in `initEljay.lua` and `initEljay-splitScreen.lua` the same. If a plugin belongs in only one loader, for example `combatEventsTracker` with the split-screen layout, record that difference in `INTENTIONAL_LOADER_DIFFERENCES` in `tools/checkHeaders.py`
 
 ## Delivery requirements
 
@@ -218,7 +237,7 @@ When providing or updating a plugin:
 
 - Always deliver the full `.lua` file
 - Include performance and security recommendations along with the plugin
-- Include a code cleanup offer and a file-size-savings report with every delivery
+- Include a code cleanup offer with every delivery
 
 ## Versioning
 
@@ -230,7 +249,7 @@ When providing or updating a plugin:
 
 Before considering a plugin complete, confirm:
 
-- [ ] File is in `eljayPlugins/`, named correctly and under 16,000 bytes; the plugin and its companions are listed in `PLUGINS`.
+- [ ] File is in `eljayPlugins/`, named correctly; the plugin and its companions are listed in `PLUGINS`.
 - [ ] Header has the required format, commands, tweaks where applicable, and any required export command.
 - [ ] Exactly one `[[ ]]` TODO block appears between `Date` and `Changelog`; use the placeholder if there are no planning notes.
 - [ ] Purpose and `How it works` match the behavior; preserve any `Inspired by` line.
@@ -246,5 +265,6 @@ Before considering a plugin complete, confirm:
 - [ ] Load is fast; slow work is deferred.
 - [ ] Windows support works or limitations are documented.
 - [ ] Header, `VERSION`, and footer versions match and follow version policy.
+- [ ] `python3 tools/checkHeaders.py` and `python3 tools/testCheckHeaders.py` pass.
 - [ ] Plugin is listed in `initEljay.lua`; README row matches its Purpose.
-- [ ] Delivery includes performance and security recommendations, a code cleanup offer and a file-size-savings report.
+- [ ] Delivery includes performance and security recommendations and a code cleanup offer.

@@ -1,12 +1,29 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/jmcSolver.lua
 -- Purpose: Joint Magical Consortium (JMC) projectile puzzle - standalone solver (no website, no network).
 -- Version: 1.19
 -- Date: 2026-Nov-11
 --[[
+TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.19 Sweep follows the real wording ("You take 2 of an angled mirror rotated ..."), and forgets the grid square when you leave the grid.
+--   1.19  2026-Nov-11  Sweep follows the real wording ("You take 2 of an angled mirror rotated ..."), and forgets the grid square when you leave the grid.
 --   1.18 `sweep on|off`: takes everything (cfg.sweepcmd) whenever a mirror lies on the ground, for a full restart.
 --   1.17 Solutions are listed by the fewest rows to walk (from A-1, sweeping upwards), then mirror count; a wider candidate pool is searched so the simplest walks are found.
 --   1.16 Dropped mirrors survive a reload (rune.store); `plan` draws the map with progress; an unchanged puzzle reuses the last result; clearer map errors and a stale-look warning.

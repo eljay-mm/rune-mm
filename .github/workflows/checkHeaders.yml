@@ -1,0 +1,28 @@
+name: Header checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-headers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run header checks
+        run: python3 tools/checkHeaders.py
+      - name: Run header checker tests
+        run: python3 tools/testCheckHeaders.py -v
+      - name: Check Lua 5.1 syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+          for f in *.lua; do
+            luac5.1 -p "$f" || exit 1
+          done

@@ -1,12 +1,29 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/herbAliases.lua
 -- Purpose: Provides short aliases for Herbalism mixing, throwing and eating.
 -- Version: 1.14
 -- Date: 2026-Oct-26
 --[[
+TODO:
 - Confirm the configured h* actions and mixture names in game.
 ]]
 -- Changelog:
---   1.14 Add case-insensitive literal substring filtering to list.
+--   1.14  2026-Oct-26  Add case-insensitive literal substring filtering to list.
 --   1.13 Align command documentation and help output with project conventions.
 --   1.12 Remove the "mix" prefix from the list display and fit list rows within 74 characters.
 --   1.11 Strip the leading "a " and trailing " herbal mixture" from mixture names in the list.
@@ -20,7 +37,7 @@
 --   1.3  Add a numbered picker for the m* aliases and their mix commands.
 --   1.2  Add a list command showing each m* alias and its mix command.
 --   1.1  Remove the obsolete mixon and mixoff aliases; change the short alias to herb.
---   1.0  Convert the yHerbalism MUSHclient aliases to Rune aliases.
+--   1.0  First version, inspired by the yHerbalism MUSHclient aliases.
 --
 -- How it works:
 --   * Registers short aliases for mixing and using herbal mixtures.

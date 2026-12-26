@@ -1,14 +1,29 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/oocWikiSearch.lua
 -- Purpose: Search and open pages on the OOC wiki (Order of Chaos).
 -- Version: 2.9
 -- Date: 2026-Oct-25
---
---[[ Todo:
+--[[
+TODO:
 - insert planning notes here between revisions.
---]]
---
+]]
 -- Changelog:
---   2.9  A page opened automatically (single hit or exact title match) also
+--   2.9  2026-Oct-25  A page opened automatically (single hit or exact title match) also
 --        copies its URL, not only a page picked by number.
 --   2.8  Fix URL clipboard copy: rune.clipboard is no longer required to be
 --        a Lua table, so rune.clipboard.set is called as in annwnQuestSearch.

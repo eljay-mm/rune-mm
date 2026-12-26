@@ -1,12 +1,29 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/gotoAliases.lua
 -- Purpose: Aliases to run to gates, quest masters, banks, post offices and other places in the town you are in.
 -- Version: 1.12
 -- Date: 2026-Oct-26
 --[[
+TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.12 Standard pass: one regex alias instead of two exact ones, settings read on first use,
+--   1.12  2026-Oct-26  Standard pass: one regex alias instead of two exact ones, settings read on first use,
 --        SHORT help rows, compact code (under 16,000 bytes).
 --   1.11 Exact aliases, persistent debug state, aligned help.
 --

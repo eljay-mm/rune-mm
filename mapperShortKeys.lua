@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/mapperShortKeys.lua
 -- Purpose: Mapper shortcut aliases for common locations and the Iron Worm hand-in.
 -- Version: 2.12
@@ -7,7 +23,7 @@ TODO:
 - Confirm the configured room IDs and Iron Worm hand-in sequence in game.
 ]]
 -- Changelog:
---   2.12 Add case-insensitive literal substring filtering to list.
+--   2.12  2026-Oct-26  Add case-insensitive literal substring filtering to list.
 --   2.11 Add available shortcut comments to the list output.
 --   2.10 Add a list command that displays registered aliases in cyan.
 --   2.9  Use exact bare-command aliases without the ignored name option.
@@ -20,7 +36,7 @@ TODO:
 --   2.4  Separated bare and argument aliases (superseded by 2.6).
 --   2.3  Added loader line, help, toggles, table-driven shortcuts, and short alias maps.
 --   2.2  Added repo-standard header and help sections.
---   2.1  Original alias conversion from XML; no dependencies.
+--   2.1  Original aliases, inspired by the MUSHclient plugin; no dependencies.
 --
 -- How it works:
 --   * Exact bare-command aliases route mapper shortcuts through lookup tables.

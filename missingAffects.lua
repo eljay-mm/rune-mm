@@ -1,13 +1,29 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/missingAffects.lua
 -- Purpose: Compare listed affects with a wanted-affects list and report missing affects.
 -- Version: 1.22
 -- Date: 2026-Oct-25
 --[[
-Todo:
+TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.22 Under 16000 bytes (tables from strings, similar-affect groups and old-key
+--   1.22  2026-Oct-25  Under 16000 bytes (tables from strings, similar-affect groups and old-key
 --        adoption removed); saves are read back and failures reported; edits made
 --        before the name arrives are saved under it; help uses the short alias.
 --   1.15-1.21 charname.lua keys, class spell|bard, plan skills, safe list saves.

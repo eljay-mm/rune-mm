@@ -1,16 +1,32 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/lootableTracker.lua
 -- Purpose: Track lootable reset times and show when items are ready again.
 -- Version: 1.2
 -- Date: 2026-Nov-07
 --[[
-Todo:
+TODO:
 - Verify Rune GMCP and game-command API names against the installed client.
 ]]
 -- Changelog:
---   1.2  Removed "list -i"; list always shows indexes.
+--   1.2  2026-Nov-07  Removed "list -i"; list always shows indexes.
 --   1.1  Brought to standard: loader line, one regex alias, fresh-store
 --        saves, lazy helpstyle, GMCP Room.Info handler, parse fixes.
---   1.0  Converted the lootable tracker to a Rune Lua plugin.
+--   1.0  First version, inspired by the MUSHclient lootable tracker plugin.
 --
 -- How it works:
 --   * Inspired by the MUSHclient plugin by Oona.

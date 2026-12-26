@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/bardSongTLAs.lua
 -- Purpose: Provide three-letter aliases for bard songs.
 -- Version: 2.11
@@ -7,7 +23,7 @@ TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.11  Added case-insensitive filtering to the list subcommand.
+--   2.11  2026-Oct-26  Added case-insensitive filtering to the list subcommand.
 --   2.10  Standardized command names, settings writes, and help output.
 --   2.9   Removed the Song aliases section from help.
 --   2.8   Moved the short alias after the debug command in help and removed

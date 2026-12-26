@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/combatEventsTracker.lua
 -- Purpose: Combat events & status tracker.
 -- Version: 1.10
@@ -7,7 +23,7 @@ TODO:
 - Confirm whether cast_finished reports additional fields for successful casts.
 ]]
 -- Changelog:
---   1.10  Header lists the help title; registrations on single rows;
+--   1.10  2026-Nov-18  Header lists the help title; registrations on single rows;
 --         control characters stripped from opponent names.
 --   1.8-1.9  Fix /reload layout-wrapper stacking; one regex alias; disable
 --         triggers on "off"; session GMCP watch; lazy helpstyle; exact

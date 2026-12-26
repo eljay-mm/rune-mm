@@ -146,8 +146,9 @@ its changelog. Typing a plugin's command on its own prints a help summary.
 Every plugin follows the same house style (the full guidelines are in
 [CONTRIBUTING.md](CONTRIBUTING.md)):
 
-- **Header:** `Filename`, `Purpose`, `Version`, `Date`, a TODO block, a short changelog,
-  then "How it works", "Commands" and "Tweaks" sections.
+- **Header:** the GPL-3.0-or-later license notice, then `Filename`, `Purpose`, `Version`,
+  `Date`, a TODO block, a short changelog, then "How it works", "Commands" and "Tweaks"
+  sections.
 - **Help:** typing a plugin's command on its own prints a summary using `helpstyle`; the
   last row shows the plugin's version, current settings and load time.
 - **Toggles:** a debug toggle (off by default) and an on/off toggle for the plugin's
@@ -158,8 +159,8 @@ Every plugin follows the same house style (the full guidelines are in
   `lootableTracker` and `loot`, or `characterLog` and `charlog`.
 - **Output:** one row on load, with the plugin name as a coloured prefix.
 - **Naming:** `eljayPlugins/<camelName>.lua`, no prefix.
-- **Size:** each file stays under 16000 bytes. Large data or rarely used code moves into a
-  helper module that is loaded on first use.
+- **Size:** large data or rarely used code moves into a helper module that is loaded on
+  first use.
 - **Compatibility:** plugins avoid platform-specific calls where they can, so they run on
   Linux, macOS and Windows.
 
@@ -195,4 +196,31 @@ Older plugins are being brought up to this standard as they are revised.
 
 - [Rune](https://runemud.com) by mmcdole (https://github.com/mmcdole/rune).
 - Base Materia Magica configuration, `mapper.lua`, `helpstyle` and `charname.lua` by horstgs (https://github.com/horstgs/rune-materiamagica-public).
-- Many plugins began as conversions of MUSHclient XML plugins by Elbereth, Enelya, Ferdinand, Oona, or Ruthgul.
+- Many plugins were inspired by MUSHclient XML plugins by Elbereth, Enelya, Ferdinand, Oona, or Ruthgul.
+
+## Provenance
+
+Some plugins here were inspired by MUSHclient XML plugins by Elbereth, Enelya, Ferdinand,
+Oona, or Ruthgul. Those original plugins state no license, and they are not part of this
+repository. The GPL-3.0-or-later license in this repository covers the code in this
+repository.
+
+## License
+
+rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+Copyright (C) 2026 eljay-mm
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+See [LICENSE](LICENSE) for the full license text.

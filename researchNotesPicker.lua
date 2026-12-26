@@ -1,3 +1,19 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/researchNotesPicker.lua
 -- Purpose: Turns research-list output into a searchable picker for repeat thesis purchases and handles the notes around the session.
 -- Version: 1.14
@@ -7,7 +23,7 @@ TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.14 Added standalone rrl and rrr aliases; no longer depends on
+--   1.14  2026-Oct-24  Added standalone rrl and rrr aliases; no longer depends on
 --        basicAliases for research-list and research-buy commands.
 --   1.13 Standardized help and command handling; clarified trigger and debug toggles.
 --   1.12 Measure load time once after initialization and show the fixed value in help.

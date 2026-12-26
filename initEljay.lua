@@ -1,11 +1,30 @@
+-- rune-mm, Eljay's collection of Lua plugins for the Rune MUD client.
+-- Copyright (C) 2026 eljay-mm
+--
+-- This program is free software: you can redistribute it and/or modify
+-- it under the terms of the GNU General Public License as published by
+-- the Free Software Foundation, either version 3 of the License, or
+-- (at your option) any later version.
+--
+-- This program is distributed in the hope that it will be useful,
+-- but WITHOUT ANY WARRANTY; without even the implied warranty of
+-- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-- GNU General Public License for more details.
+--
+-- You should have received a copy of the GNU General Public License
+-- along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 -- Filename: eljayPlugins/initEljay.lua
 -- Purpose: Load every eljayPlugins plugin in order, skipping any that fail.
--- Version: 2.7
--- Date: 2026-Nov-10
+-- Version: 2.8
+-- Date: 2026-Dec-25
 --[[
+TODO:
 - insert planning notes here between revisions.
---]]
+]]
 -- Changelog:
+--   2.8  2026-Dec-25  Removed the statusTray entry and commented-out entries whose
+--         plugin files are no longer in the repository.
 --   2.7 - asciiMap* references removed; no jmcSolver support modules listed;
 --         install line now goes in personal.lua instead of init.lua.
 --   2.3-2.6 - single-row summary with load time, cross-platform progress file,
@@ -21,7 +40,7 @@
 --     PLUGINS list, in order.
 --   * Each require runs under pcall, so a plugin that throws an error is reported and
 --     skipped; the remaining plugins still load.
---   * On load it prints a single row: "[initEljay] v2.7  loaded N/M plugins  load=Nms".
+--   * On load it prints a single row: "[initEljay] v2.8  loaded N/M plugins  load=Nms".
 --     Only failures add extra rows (one per failed plugin, with the error).
 --   * rune_build_layout() is called again by comms and mapper_map when a pane title,
 --     area or zoom changes. It reads rune.comms_title and rune.map_title, which those
@@ -43,7 +62,7 @@
 --   none - this file is a loader and runs at startup only
 
 local T0 = os.clock()
-local VERSION = "2.7"
+local VERSION = "2.8"
 local DEBUG = false -- set true to find a hanging plugin
 
 -- Cross-platform temp location (Linux/macOS: TMPDIR or /tmp, Windows: TEMP/TMP).
@@ -60,10 +79,8 @@ local PLUGINS = {
   "basicAliases",
   "characterLog",
   "clipCommandOutput",
---  "crystalLocator",
   "druidSpellTLAs",
   "eqdbResultsPicker",
---  "fauxSextant",
   "gotoAliases",
   "hangmanSolver",
   "herbAliases",
@@ -74,14 +91,10 @@ local PLUGINS = {
   "mapperShortKeys",
 --  "megaQuestSearch",
   "missingAffects",
---  "numPadBindings",
   "oocWikiSearch",
   "researchNotesPicker",
   "shopListPicker",
--- "spdxyCoordinates",
--- "spdxyPlaces", -- support module only
   "spellTLAs",
-  "statusTray",
   "vitalsChanges",
 }
 

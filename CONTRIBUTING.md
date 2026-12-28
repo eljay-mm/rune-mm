@@ -65,7 +65,7 @@ TODO:
 -- Commands (type without "/"):
 --   xyz                    show this help
 --   xyz on|off             enable / disable the trigger(s)
---   xyz debug              toggle debug messages (default off)
+--   xyz debug on|off       enable or disable debug messages (default off)
 --   xyz                    short alias for <camelName>
 --
 -- Tweaks (top of file):
@@ -121,7 +121,7 @@ local function help()
   rune.echo(H.section("Commands"))
   rune.echo(H.line(SHORT,              "show this help"))
   rune.echo(H.line(SHORT .. " on|off", "enable / disable the trigger(s)"))
-  rune.echo(H.line(SHORT .. " debug",  "toggle debug messages"))
+  rune.echo(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
   rune.echo(H.line(SHORT,             "short alias for " .. NAME))
   rune.echo(H.foot(string.format("v%s  enabled=%s debug=%s  load=%dms",
     VERSION, tostring(enabled), tostring(debug_on), LOAD_MS)))
@@ -130,7 +130,7 @@ end
 
 ### Load output
 
-- On load, a plugin prints a single row with a cyan `[pluginName] ` prefix (`paint`/`say` helpers using `rune.style`, as `jmcSolver` does), in the `eqdbResultsPicker` loader form `[pluginName] vX.Y loaded (<command> for help)`, built from `NAME` and `SHORT`
+- On load, a plugin prints a single row with a cyan `[pluginName] ` prefix (`paint`/`say` helpers using `rune.style`, as `jmcSolver` does), in the standard loader form `[pluginName] vX.Y loaded (<command> or <short alias> for help)`, built from `NAME` and `SHORT`
 - Exception: `characterLog` prints its own single row instead, showing the full log path including the character name in the filename
 - Extra rows are printed only when something needs attention, such as an error
 - Never print one row per alias, trigger or file

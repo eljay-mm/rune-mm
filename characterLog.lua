@@ -15,30 +15,27 @@
 -- along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 -- Filename: eljayPlugins/characterLog.lua
--- Purpose: Per-character, per-day session logging via rune.log (GMCP name)
--- Version: 2.16
+-- Purpose: Per-character, per-day session logging via rune.log, named by charname.lua
+-- Version: 2.18
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.16  2026-Dec-28  Create the log folder private (0700 on POSIX) before
---        rune.log.start, so Rune never creates it with default permissions.
---   2.15  2026-Nov-15  Queued writes: the output hook only appends to an in-memory queue,
---        written with one rune.log.write call per flush (1s timer, 200
---        lines, before your own echo, on stop/disconnect/rollover). The
---        pre-name buffer is the same queue. Timer tick is now 1s.
---   2.11-2.13  Marker kept in rune.session (no periodic disk write), resume
---        on the first timer tick, debug persisted, under 16000 bytes.
---   2.0-2.10  Daily files, charname.lua, reload-safe marker, toggles,
---        jmc-style output, load time and char= in the footer.
+--   2.18  2026-Dec-28  Logs now go under <config>/eljayPlugins/logs/<character>/,
+--        inside the repo and covered by its .gitignore.
+--   2.17  Header commands and Tweaks match the help screen; the name comes only from charname.lua; saved settings load on first use.
+--   2.16  Created the log folder private (0700 on POSIX) before rune.log.start, so Rune never creates it with default permissions.
+--   2.15  Queued log writes: one rune.log.write call per flush (1s timer, 200 lines, echo, stop, disconnect, rollover); 1s timer tick.
+--   2.11-2.13  Session marker in rune.session, resume on first tick, saved debug, under 16000 bytes.
+--   2.0-2.10  Daily files, charname.lua, reload-safe marker, toggles, jmc-style output, load time and char= in the footer.
 --
 -- How it works:
 --   * The character name comes from charname.lua (get / on_change),
---     lowercased for file names; without that module, GMCP Char.Base is
---     used. One log file per character per day, appended on re-login:
---         <config_dir>/logs/<character>/<character>_<YYYY-MM-DD>.log
+--     lowercased for file names. One log file per character per day,
+--     appended on re-login:
+--         <config_dir>/eljayPlugins/logs/<character>/<character>_<YYYY-MM-DD>.log
 --     The log folder is created private (0700 on Linux and macOS) before
 --     the log starts.
 --     A session running past midnight rolls over to the next day's file.
@@ -60,22 +57,29 @@ TODO:
 --     writes your own input.
 --
 -- Commands (short alias: charlog; bare command shows the summary):
---     charlog on|off          enable / disable the plugin (default on)
---     charlog start | stop    start / stop logging now
---     charlog status | name   show log state / current character name
---     charlog debug [on|off]  toggle debug messages (default off)
---     charlog auto on|off     start logging on login (default on)
---     charlog raw on|off      keep ANSI colours (default on; `less -R`)
---     charlog time on|off     prefix server lines with [HH:MM:SS] (default on)
+--   characterLog            show this help
+--   charlog on|off          enable or disable the plugin
+--   charlog start | stop    start or stop logging now
+--   charlog status | name   show log state / character
+--   charlog debug [on|off]  enable or disable debug messages
+--   charlog auto on|off     start logging on login
+--   charlog raw on|off      keep ANSI colours (less -R)
+--   charlog time on|off     timestamp logged lines
+--   charlog                 short alias for characterLog
+--
+-- Tweaks (top of file):
+--   * TIME_FORMAT   timestamp format for logged lines
+--   * PENDING_CAP   maximum buffered lines before the name is known
+--   * BATCH         flush the queue when it reaches this many lines
+--   * TICK_SECONDS  timer interval for flush, resume and rollover
 
 local T0 = os.clock()
-local VERSION = "2.16"
+local VERSION = "2.18"
 
 -- Command names: full command and short alias.
 local NAME = "characterLog"
 local SHORT = "charlog"
 
-local GMCP_PACKAGE = "Char.Base"          -- fallback name source
 local TIME_FORMAT = "[%H:%M:%S] "
 local PENDING_CAP = 300                  -- queue cap before the name is known
 local BATCH = 200                         -- flush when the queue reaches this
@@ -198,6 +202,14 @@ end
 
 local function load_settings() apply_opts(saved(settings_key)) end
 
+local settings_loaded = false
+local function ensure_settings()
+    if settings_loaded then return end
+    settings_loaded = true
+    apply_enabled(saved(ENABLED_KEY))
+    debug_on = saved(DEBUG_KEY).on == true
+end
+
 -- One rune.log.write call for everything queued. Before the character is
 -- known the queue is kept; with no active log it is dropped.
 local function flush()
@@ -292,18 +304,11 @@ end
 
 -- Character identity (charname.lua, GMCP fallback, or session marker)
 
-local function name_from(data)
-    if type(data) == "table" then data = data.name end
-    if type(data) == "string" and data ~= "" then return data end
-end
-
--- charname.lua first, otherwise whatever the data carries.
-local function current_name(data)
+local function current_name()
     if CN and CN.get then
         local ok, n = pcall(CN.get)
         if ok and type(n) == "string" and n ~= "" then return n end
     end
-    return name_from(data)
 end
 
 local adopt_name
@@ -318,6 +323,7 @@ end
 
 -- Housekeeping tick: resume check, status sync, midnight rollover.
 local function tick()
+    ensure_settings()
     check_resume()
     if not enabled or not charname then return end
     writing = rune.log.status() ~= nil    -- catches logs started elsewhere
@@ -343,7 +349,7 @@ function adopt_name(raw_name)
 
     charname = name
     settings_key = SETTINGS_PREFIX .. name
-    log_dir = (rune.config_dir or ".") .. "/logs/" .. name
+    log_dir = (rune.config_dir or ".") .. "/eljayPlugins/logs/" .. name
     load_settings()
     rune.session.set(SESSION_KEY, name)
     dbg("character " .. name .. ", log directory " .. log_dir)
@@ -373,7 +379,7 @@ local HELP = {
     { " on|off", "enable or disable the plugin" },
     { " start | stop", "start or stop logging now" },
     { " status | name", "show log state / character" },
-    { " debug [on|off]", "toggle debug messages" },
+    { " debug [on|off]", "enable or disable debug messages" },
     { " auto on|off", "start logging on login" },
     { " raw on|off", "keep ANSI colours (less -R)" },
     { " time on|off", "timestamp logged lines" },
@@ -382,7 +388,7 @@ local HELP = {
 local function show_help()
     local h = helpstyle()
     rune.echo(h.title(NAME .. "  (alias: " .. SHORT .. ")"))
-    rune.echo(h.section("Commands:"))
+    rune.echo(h.section("Commands"))
     rune.echo(h.line(NAME, "show this help"))
     for _, r in ipairs(HELP) do rune.echo(h.line(SHORT .. r[1], r[2])) end
     rune.echo(h.line(SHORT, "short alias for " .. NAME))
@@ -391,26 +397,13 @@ end
 
 -- Name sources and hooks
 
-apply_enabled(saved(ENABLED_KEY))
-debug_on = saved(DEBUG_KEY).on == true
-
 -- charname.lua reports login and character switches.
 if CN and CN.on_change then
     pcall(CN.on_change, function(_, new)
+        ensure_settings()
         if not enabled then return end
         local n = (type(new) == "string" and new ~= "") and new or current_name()
-        if n then adopt_name(n) end
-    end)
-end
-
--- Sole name source without charname.lua; with it, the nudge that restarts
--- logging when the same character logs back in (on_change stays silent).
-if rune.gmcp and rune.gmcp.on then
-    pcall(rune.gmcp.on, GMCP_PACKAGE, function(data)
-        if not enabled then return end
-        local n = name_from(data) or current_name()
-        dbg(GMCP_PACKAGE .. " name=" .. tostring(n))
-        if n then adopt_name(n) end
+        if n then pcall(adopt_name, n) end
     end)
 end
 
@@ -420,6 +413,7 @@ end
 pcall(rune.hooks.disable, "log-output")
 
 rune.hooks.on("output", function(line)
+    ensure_settings()
     if not enabled or (charname and not writing) then return end
     local text = raw_mode and line:raw() or line:clean()
     if timestamps then text = stamp() .. text end
@@ -457,6 +451,7 @@ local OPTS = {
 }
 
 rune.alias.regex("^(?:" .. NAME .. "|" .. SHORT .. ")(\\s.*)?$", function(m)
+    ensure_settings()
     local words = {}
     for w in tostring(m[1] or ""):gmatch("%S+") do words[#words + 1] = w:lower() end
     local action, arg = words[1] or "", words[2]

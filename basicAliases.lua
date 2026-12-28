@@ -16,34 +16,26 @@
 
 -- Filename: eljayPlugins/basicAliases.lua
 -- Purpose: Provides shared aliases and automatic responses for all characters
--- Version: 2.20
+-- Version: 2.21
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.20  2026-Dec-28  Removed cwo; spellTLAs now owns it.
---   2.19  Updated some aliases & triggers.
---   2.18  Added list [text] with case-insensitive literal substring filtering
---        by alias name or mapped command.
---   2.17  Removed rrl and rrr; research aliases are handled by
---        researchNotesPicker.lua.
---   2.16  Clarified help rows and rejected control characters in special-alias
---        arguments, in addition to command separators.
---   2.15  Registered command names as exact aliases and rejected semicolons
---        in alias arguments to prevent unintended command chaining.
---   2.14  Persisted debug state, added the short-alias help row, and aligned
---        the header, settings writes, and help footer with project conventions.
---   2.13  Faster load: all simple aliases now live in one lookup table served by
---        a single regex dispatcher (was ~190 rune.alias.exact registrations);
---        forge/rrr/setslave share a second regex alias; the two gag lines are
---        one trigger; helpstyle is loaded only when help is shown; load time is
---        measured once at the end of loading and reported in the help footer.
---   2.12  Added stable names for regex aliases and triggers, used the trigger
---        group's live state in help, and added load-time reporting.
---   2.11  Persisted trigger on/off state with rune.store; registered the full
---        command and short alias as exact aliases.
+--   2.21  2026-Dec-28  Header matches the help rows and help text follows the repo
+--        template; saved trigger settings now load on first use through one
+--        shared ensure step.
+--   2.20  Removed cwo (word of recall); spellTLAs owns that alias.
+--   2.19  Updated several aliases and triggers.
+--   2.18  Added list [text] to filter aliases by name or mapped command, ignoring case.
+--   2.17  Removed rrl and rrr; researchNotesPicker.lua handles research aliases.
+--   2.16  Clarified help rows; special-alias arguments reject control characters and command separators.
+--   2.15  Registered command names as exact aliases; rejected semicolons in alias arguments to prevent command chaining.
+--   2.14  Saved debug state, added the short-alias help row, and brought header, settings writes and footer up to standard.
+--   2.13  Faster load: one table and regex dispatcher replaced about 190 exact aliases; forge/rrr/setslave share a regex; helpstyle on first help; load time in footer.
+--   2.12  Added stable names for regex aliases and triggers; help uses live group state; added load-time report.
+--   2.11  Saved trigger state with rune.store; registered full command and short alias as exact aliases.
 --
 -- How it works:
 --   * Provides shared aliases and automatic responses for all characters.
@@ -60,11 +52,11 @@ TODO:
 --     and basic is the short alias; typing either alone shows help.
 --
 -- Commands (type without "/"; "basic" is a short alias for "basicAliases"):
---   basicAliases                 show this help
---   basicAliases on|off          enable or disable the triggers
---   basicAliases debug on|off    show or hide debug messages
---   basicAliases list [text]     list aliases; optionally filter by text
---   basic                        short alias for basicAliases
+--   basicAliases          show this help
+--   basic on|off          enable or disable triggers
+--   basic debug on|off    enable or disable debug messages
+--   basic list [text]     list aliases; optionally filter
+--   basic                 short alias for basicAliases
 --
 -- Tweaks (top of file):
 --   * None
@@ -75,13 +67,15 @@ local LOAD_STARTED = os.clock()
 local NAME = "basicAliases"
 local SHORT = "basic"
 
-local VERSION = "2.20"
+local VERSION = "2.21"
 local GROUP = NAME
 local SETTINGS_KEY = "basicAliases.settings"
 local debugOn = false
 local enabled = true
 local triggerIndex = 0
 local loadMs = 0
+local settings_loaded = false
+local ensure_settings
 
 -- Output helpers
 
@@ -114,6 +108,10 @@ end
 
 local function auto(pattern, cmd, on)
   rune.trigger.regex(pattern, function()
+    ensure_settings()
+    if not enabled then
+      return
+    end
     dbg("trigger -> " .. cmd)
     rune.send(cmd)
   end, {
@@ -130,6 +128,7 @@ end
 
 local function gag(pattern)
   rune.trigger.regex(pattern, function()
+    ensure_settings()
     dbg("gagged a line")
   end, {
     name = next_trigger_name(),
@@ -406,6 +405,26 @@ local function update_settings(mutate)
   end
 end
 
+local function apply_group_state()
+  if not rune.group then
+    return
+  end
+  if enabled then
+    pcall(rune.group.enable, GROUP)
+  else
+    pcall(rune.group.disable, GROUP)
+  end
+end
+
+ensure_settings = function()
+  if settings_loaded then
+    return
+  end
+  settings_loaded = true
+  load_settings()
+  apply_group_state()
+end
+
 local function save_enabled()
   update_settings(function(fresh)
     fresh.enabled = enabled
@@ -458,7 +477,7 @@ local function help()
     emit(H.section("Commands"))
     emit(H.line(NAME, "show this help"))
     emit(H.line(SHORT .. " on|off", "enable or disable triggers"))
-    emit(H.line(SHORT .. " debug on|off", "show or hide debug messages"))
+    emit(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
     emit(H.line(SHORT .. " list [text]", "list aliases; optionally filter"))
     emit(H.line(SHORT, "short alias for " .. NAME))
     emit(H.foot(status))
@@ -468,7 +487,7 @@ local function help()
     rune.echo(NAME .. "  (alias: " .. SHORT .. ")")
     rune.echo("  " .. NAME .. "                 show this help")
     rune.echo("  " .. SHORT .. " on|off          enable or disable triggers")
-    rune.echo("  " .. SHORT .. " debug on|off    show or hide debug messages")
+    rune.echo("  " .. SHORT .. " debug on|off    enable or disable debug messages")
     rune.echo("  " .. SHORT .. " list [text]     list aliases; optionally filter")
     rune.echo("  " .. SHORT .. "                 short alias for " .. NAME)
     rune.echo(status)
@@ -500,6 +519,7 @@ local function list_aliases(filter)
 end
 
 local function command(args)
+  ensure_settings()
   local raw = tostring(args or ""):match("^%s*(.-)%s*$")
 
   if raw == "list" then
@@ -550,6 +570,7 @@ end)
 -- Dispatchers (two registrations replace one per simple alias)
 
 rune.alias.regex("^(" .. table.concat(keys, "|") .. ")(?:\\s+(.*))?$", function(matches)
+  ensure_settings()
   local key, args = matches[1], matches[2]
   local entry = map[key]
   if entry == nil then
@@ -575,19 +596,13 @@ rune.alias.regex("^(" .. table.concat(keys, "|") .. ")(?:\\s+(.*))?$", function(
 end, { name = NAME .. ".alias.dispatch" })
 
 rune.alias.regex("^(forge|setslave) +(.+)$", function(matches)
+  ensure_settings()
   local handler, text = special[matches[1]], matches[2]
   if handler and safe(text) then
     dbg("alias " .. matches[1] .. " " .. text)
     handler(text)
   end
 end, { name = NAME .. ".alias.special" })
-
-load_settings()
-if enabled then
-  rune.group.enable(GROUP)
-else
-  rune.group.disable(GROUP)
-end
 
 loadMs = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 say("v" .. VERSION .. " loaded (" .. NAME .. " or " .. SHORT .. " for help)")

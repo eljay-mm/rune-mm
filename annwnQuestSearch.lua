@@ -16,21 +16,19 @@
 
 -- Filename: eljayPlugins/annwnQuestSearch.lua
 -- Purpose: Looks up the quest you are reading about on annwn.info, as a clipboard copy and clickable link
--- Version: 2.9
--- Date: 2026-Oct-25
+-- Version: 2.10
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.9  2026-Oct-25  Added the required short-alias help row and changed settings writes
---        to read and mutate the latest stored table.
---   2.8  Added standard help footer with trigger count and measured load time;
---        persisted the debug setting and added explicit debug on|off support.
---   2.7  Full command is annwnQuestSearch, aqs kept as the short alias; loader
---        line in the standard format with the coloured prefix; Purpose aligned
---        with README.md; only the on/off setting is saved (debug always starts
---        off); settings are no longer rewritten on every load.
+--   2.10  2026-Dec-28  The Usage quest status row now appears in the header;
+--        helpstyle and stored settings are read only when needed; old notes are
+--        condensed to one line each.
+--   2.9  Added the aqs short-alias help row and made settings writes load the latest stored table first.
+--   2.8  Standard help footer with trigger count and load time; debug setting saved; explicit debug on|off.
+--   2.7  Full command annwnQuestSearch with short alias aqs; standard coloured loader line; Purpose matches README; settings saved only on change.
 --
 -- How it works:
 --   * Inspired by the MUSHclient plugin by Ruthgul.
@@ -42,9 +40,10 @@ TODO:
 --     Ghostty, Ctrl+Shift+click opens either one in the default browser.
 --   * Commands are typed without a / prefix. annwnQuestSearch is the full
 --     command and aqs is the short alias; typing either alone shows this help.
---   * The enabled and debug settings are saved with rune.store.
---   * The trigger and aliases are registered under fixed names, so a reload
---     replaces them instead of stacking duplicates.
+--   * The enabled and debug settings are saved with rune.store and read on
+--     first use.
+--   * The trigger uses a fixed name, so a reload replaces it instead of
+--     stacking duplicates.
 --   * Safety: control characters are stripped before echo and the quest name
 --     is capped before URL generation.
 --
@@ -53,6 +52,8 @@ TODO:
 --   aqs on | off                 enable or disable the trigger
 --   aqs debug on | off           enable or disable debug messages
 --   aqs                          short alias for annwnQuestSearch
+--   Usage:
+--     quest status               shows and copies annwn URL
 --
 -- Tweaks (top of file):
 --   * SEARCH_URL       Annwn quest-search address
@@ -61,7 +62,7 @@ TODO:
 local LOAD_STARTED = os.clock()
 local LOAD_MS
 
-local VERSION         = "2.9"
+local VERSION         = "2.10"
 local NAME            = "annwnQuestSearch"
 local SHORT           = "aqs"
 local SEARCH_URL      = "https://annwn.info/quest/search/?search=quest&keyword="
@@ -72,11 +73,12 @@ local ANSI_LINK  = "\27[4;36m"
 local ANSI_CYAN  = "\27[36m"
 local ANSI_RESET = "\27[0m"
 
-local enabled        = true
-local debug_enabled  = false
-local settings_cache = {}
+local enabled         = true
+local debug_enabled   = false
+local settings_cache  = {}
+local settings_loaded = false
 
-local H = require("helpstyle")
+local H
 
 local function paint(message)
   local prefix
@@ -132,6 +134,13 @@ local function load_settings()
   end
 end
 
+local function ensure_settings()
+  if not settings_loaded then
+    settings_loaded = true
+    load_settings()
+  end
+end
+
 local function save_settings()
   if not (rune.store and type(rune.store.set) == "function") then
     return
@@ -177,6 +186,9 @@ local function emit(text)
 end
 
 local function show_help()
+  if not H then
+    H = require("helpstyle")
+  end
   emit(H.title(NAME .. " (alias: " .. SHORT .. ")"))
   emit(H.section("Commands"))
   emit(H.line(NAME, "show this help"))
@@ -195,6 +207,7 @@ local function show_help()
 end
 
 local function annwn_command(args, ctx)
+  ensure_settings()
   local text = tostring(args or ""):lower():match("^%s*(.-)%s*$")
   local command, value = text:match("^(%S+)%s*(.-)$")
 
@@ -224,6 +237,7 @@ local function annwn_command(args, ctx)
 end
 
 local function annwn_quest_search(matches, ctx)
+  ensure_settings()
   if not enabled then
     dbg("trigger ignored because the plugin is off")
     return
@@ -262,8 +276,6 @@ rune.trigger.regex(
   annwn_quest_search,
   { name = "annwn-quest-search" }
 )
-
-load_settings()
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 say("v" .. VERSION .. " loaded (" .. NAME .. " or " .. SHORT .. " for help)")

@@ -16,50 +16,44 @@
 
 -- Filename: eljayPlugins/bardSongTLAs.lua
 -- Purpose: Provide three-letter aliases for bard songs.
--- Version: 2.11
--- Date: 2026-Oct-26
+-- Version: 2.12
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.11  2026-Oct-26  Added case-insensitive filtering to the list subcommand.
+--   2.12  2026-Dec-28  Each song row now stores its group title, replacing index
+--        ranges for list output; the shared song alias is named bard-song-tla;
+--        header rows match help; helpstyle and settings wait for first use.
+--   2.11  list [text] filters by TLA or song name, ignoring case.
 --   2.10  Standardized command names, settings writes, and help output.
---   2.9   Removed the Song aliases section from help.
---   2.8   Moved the short alias after the debug command in help and removed
---         the redundant list-help wording.
---   2.7   Standardized command help, footer, alias documentation, and
---         registered-binding count.
---   2.6   Added a list subcommand to show all configured TLAs and their songs.
---   2.5   Standardized header, help, persistent toggles, command aliases,
---         and load-time reporting.
---   2.4   Cyan prefix and loader line; all song TLAs share a single alias;
---         commands use one regex.
---   2.3   Renamed command to bardSongTLAs with short alias bard; help lists
---         all TLAs.
---   2.2   Added command summary, enable/disable toggle, debug toggle, and
---         persistent settings.
+--   2.9  Removed the Song aliases section from help.
+--   2.8  Moved the short alias after the debug command in help; removed redundant list-help wording.
+--   2.7  Standardized command help, footer, alias documentation, and registered-binding count.
+--   2.6  Added a list subcommand to show all configured TLAs and their songs.
+--   2.5  Standardized header, help, persistent toggles, command aliases, and load-time reporting.
+--   2.4  Cyan prefix and loader line; all song TLAs share a single alias; commands use one regex.
+--   2.3  Renamed command to bardSongTLAs with short alias bard; help lists all TLAs.
+--   2.2  Added command summary, enable/disable toggle, debug toggle, and persistent settings.
 --
 -- How it works:
 --   * Each row maps a TLA to a bard song, e.g. "bfi" -> play 'fireball'.
 --   * Songs are grouped as in 'help music': Peace, Martial, and Versatile.
---   * One alias matches all TLAs; add a song by adding a row to the table.
+--   * One alias matches all TLAs; add a song by adding a row with its group.
 --   * The list subcommand shows songs by type, filtered by TLA or song name.
 --   * Only curated song names are sent; user-supplied text is not forwarded.
 --   * When disabled, song aliases do nothing; settings persist in rune.store.
 --
 -- Commands (type without "/"; short alias: bard):
---   bardSongTLAs                       show this help
---   bardSongTLAs list [text]           list songs; optionally filter
---   bardSongTLAs on|off                enable / disable the song aliases
---   bardSongTLAs debug on|off          enable / disable debug messages
---   bard                               short alias for bardSongTLAs
---   bard list [text]                   list songs; optionally filter
---   bard on|off                        enable / disable the song aliases
---   bard debug on|off                  enable / disable debug messages
+--   bardSongTLAs                  show this help
+--   bard list [text]              list songs; optionally filter
+--   bard on|off                   enable or disable song aliases
+--   bard debug on|off             enable or disable debug messages
+--   bard                          short alias for bardSongTLAs
 --
 -- Tweaks (top of file):
---   * songs  TLA-to-song mappings
+--   * songs  TLA, song name and group mappings
 --
 
 local LOAD_STARTED = os.clock()
@@ -68,17 +62,15 @@ local LOAD_STARTED = os.clock()
 local NAME = "bardSongTLAs"
 local SHORT = "bard"
 
-local VERSION = "2.11"
+local VERSION = "2.12"
 local SETTINGS_KEY = "bardSongTLAs.settings"
 
 local enabled = true
 local debug_enabled = false
+local settings_loaded = false
 local load_ms = 0
 
-local okH, H = pcall(require, "helpstyle")
-if not okH or type(H) ~= "table" then
-  H = nil
-end
+local H
 
 local function prefix()
   local text = "[" .. NAME .. "] "
@@ -130,6 +122,13 @@ local function load_settings()
   end
 end
 
+local function ensure_settings()
+  if not settings_loaded then
+    settings_loaded = true
+    load_settings()
+  end
+end
+
 local function update_settings(mutate)
   local fresh = {}
   if rune.store and type(rune.store.get) == "function" then
@@ -157,44 +156,46 @@ local function bool_text(value)
   return value and "true" or "false"
 end
 
+local GROUP_TITLES = { "Peace songs", "Martial songs", "Versatile songs" }
+
 local songs = {
   -- Peace songs (not in combat)
-  { "bbm", "battle march" },
-  { "bdi", "detect invisibility" },
-  { "bfl", "footloose" },
-  { "bes", "enhanced strength" },
-  { "bep", "epiphany" },
-  { "bih", "inspirational hymn" },
-  { "ble", "levitation" },
-  { "bli", "light" },
-  { "bml", "mass levitation" },
-  { "bsh", "shield" },
-  { "bts", "traveling song" },
+  { "bbm", "battle march", "Peace songs" },
+  { "bdi", "detect invisibility", "Peace songs" },
+  { "bfl", "footloose", "Peace songs" },
+  { "bes", "enhanced strength", "Peace songs" },
+  { "bep", "epiphany", "Peace songs" },
+  { "bih", "inspirational hymn", "Peace songs" },
+  { "ble", "levitation", "Peace songs" },
+  { "bli", "light", "Peace songs" },
+  { "bml", "mass levitation", "Peace songs" },
+  { "bsh", "shield", "Peace songs" },
+  { "bts", "traveling song", "Peace songs" },
 
   -- Martial songs (in combat)
-  { "bbl", "blindness" },
-  { "bcy", "cacophony" },
-  { "bfi", "fireball" },
-  { "bea", "earworm" },
-  { "bhw", "hands of wind" },
-  { "bha", "harmonize" },
-  { "bsl", "hinder" },
-  { "bpd", "pensive dirge" },
-  { "bpf", "plodding fugue" },
-  { "bsn", "soothing nocturne" },
-  { "bto", "tremolo" },
-  { "bom", "ode to the moon" },
-  { "bte", "tempus rigor" },
+  { "bbl", "blindness", "Martial songs" },
+  { "bcy", "cacophony", "Martial songs" },
+  { "bfi", "fireball", "Martial songs" },
+  { "bea", "earworm", "Martial songs" },
+  { "bhw", "hands of wind", "Martial songs" },
+  { "bha", "harmonize", "Martial songs" },
+  { "bsl", "hinder", "Martial songs" },
+  { "bpd", "pensive dirge", "Martial songs" },
+  { "bpf", "plodding fugue", "Martial songs" },
+  { "bsn", "soothing nocturne", "Martial songs" },
+  { "bto", "tremolo", "Martial songs" },
+  { "bom", "ode to the moon", "Martial songs" },
+  { "bte", "tempus rigor", "Martial songs" },
 
   -- Versatile songs (any time)
-  { "bca", "calm" },
-  { "bcl", "cure light" },
-  { "bip", "invigorating performance" },
-  { "bnf", "nights fortune" },
-  { "bre", "refresh" },
-  { "bri", "rime of the glacierbreaker" },
-  { "bth", "thunderclap" },
-  { "btr", "tremor" },
+  { "bca", "calm", "Versatile songs" },
+  { "bcl", "cure light", "Versatile songs" },
+  { "bip", "invigorating performance", "Versatile songs" },
+  { "bnf", "nights fortune", "Versatile songs" },
+  { "bre", "refresh", "Versatile songs" },
+  { "bri", "rime of the glacierbreaker", "Versatile songs" },
+  { "bth", "thunderclap", "Versatile songs" },
+  { "btr", "tremor", "Versatile songs" },
 }
 
 local lookup = {}
@@ -213,6 +214,13 @@ for _, song_entry in ipairs(songs) do
 end
 
 local function help()
+  if not H then
+    local okH, loaded = pcall(require, "helpstyle")
+    if okH and type(loaded) == "table" then
+      H = loaded
+    end
+  end
+
   local footer = string.format(
     "v%s  enabled=%s debug=%s bindings=3  load=%dms",
     VERSION,
@@ -226,8 +234,8 @@ local function help()
     rune.echo(H.section("Commands"))
     rune.echo(H.line(NAME, "show this help"))
     rune.echo(H.line(SHORT .. " list [text]", "list songs; optionally filter"))
-    rune.echo(H.line(SHORT .. " on|off", "enable / disable song aliases"))
-    rune.echo(H.line(SHORT .. " debug on|off", "enable / disable debug"))
+    rune.echo(H.line(SHORT .. " on|off", "enable or disable song aliases"))
+    rune.echo(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
     rune.echo(H.line(SHORT, "short alias for " .. NAME))
     rune.echo(H.foot(footer))
     return
@@ -236,8 +244,8 @@ local function help()
   rune.echo(NAME .. "  (alias: " .. SHORT .. ")")
   rune.echo("  " .. NAME .. "              show this help")
   rune.echo("  " .. SHORT .. " list [text]  list songs; optionally filter")
-  rune.echo("  " .. SHORT .. " on|off       enable / disable song aliases")
-  rune.echo("  " .. SHORT .. " debug on|off enable / disable debug")
+  rune.echo("  " .. SHORT .. " on|off       enable or disable song aliases")
+  rune.echo("  " .. SHORT .. " debug on|off enable or disable debug messages")
   rune.echo("  " .. SHORT .. "              short alias for " .. NAME)
   rune.echo(footer)
 end
@@ -245,22 +253,15 @@ end
 local function show_song_list(filter)
   filter = (filter or ""):lower():match("^%s*(.-)%s*$")
 
-  local groups = {
-    { title = "Peace songs", first = 1, last = 11 },
-    { title = "Martial songs", first = 12, last = 24 },
-    { title = "Versatile songs", first = 25, last = #songs },
-  }
-
   local shown = 0
   say(filter == "" and "configured song TLAs:" or
     "configured song TLAs matching '" .. filter .. "':")
 
-  for _, group in ipairs(groups) do
+  for _, title in ipairs(GROUP_TITLES) do
     local group_rows = {}
 
-    for i = group.first, group.last do
-      local entry = songs[i]
-      if entry then
+    for _, entry in ipairs(songs) do
+      if entry[3] == title then
         local tla = entry[1]
         local song_name = entry[2]
         if filter == ""
@@ -272,7 +273,7 @@ local function show_song_list(filter)
     end
 
     if #group_rows > 0 then
-      rune.echo(group.title .. ":")
+      rune.echo(title .. ":")
       for _, entry in ipairs(group_rows) do
         rune.echo("  " .. styled_tla(entry[1]) .. "  " .. entry[2])
         shown = shown + 1
@@ -286,6 +287,7 @@ local function show_song_list(filter)
 end
 
 local function handle_command(args)
+  ensure_settings()
   local text = tostring(args or ""):lower():match("^%s*(.-)%s*$")
 
   if text == "on" or text == "off" then
@@ -315,8 +317,6 @@ local function handle_command(args)
   help()
 end
 
-load_settings()
-
 -- Bare commands are exact aliases (not slash commands).
 rune.alias.exact(NAME, function(args, ctx)
   handle_command(args)
@@ -328,6 +328,7 @@ end)
 
 -- One regex alias handles every fixed TLA in the songs table.
 rune.alias.regex("^(" .. table.concat(names, "|") .. ")$", function(matches, ctx)
+  ensure_settings()
   local tla = matches and matches[1]
   local song_name = tla and lookup[tla]
 
@@ -343,13 +344,13 @@ rune.alias.regex("^(" .. table.concat(names, "|") .. ")$", function(matches, ctx
   local command = "play '" .. song_name .. "'"
   dbg("sending: %s", command)
   rune.send(command)
-end)
+end, { name = "bard-song-tla" })
 
 load_ms = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 
 say("v" .. VERSION .. " loaded (" .. NAME .. " or " .. SHORT .. " for help)")
 
--- Performance: Builds the TLA lookup and regex once at load; no runtime file
--- or network I/O.
+-- Performance: Builds the TLA lookup and regex once at load; helpstyle and
+-- saved settings load on first use; no runtime file or network I/O.
 -- Security: Only curated song names are sent; command input selects fixed
 -- toggles or the list action.

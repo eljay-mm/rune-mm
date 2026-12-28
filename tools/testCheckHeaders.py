@@ -64,19 +64,19 @@ class CheckHeadersTests(unittest.TestCase):
     def test_bad_header_order(self):
         self.edit(
             "annwnQuestSearch.lua",
-            "-- Version: 2.9\n-- Date: 2026-Oct-25\n",
-            "-- Date: 2026-Oct-25\n-- Version: 2.9\n",
+            "-- Version: 2.10\n-- Date: 2026-Dec-28\n",
+            "-- Date: 2026-Dec-28\n-- Version: 2.10\n",
         )
         self.assert_fails("expected '-- Version: ...'")
 
     def test_wrong_changelog_date(self):
         self.edit(
             "annwnQuestSearch.lua",
-            "--   2.9  2026-Oct-25  Added",
-            "--   2.9  2026-Oct-24  Added",
+            "--   2.10  2026-Dec-28  The Usage",
+            "--   2.10  2026-Dec-24  The header",
         )
         self.assert_fails(
-            "top changelog date 2026-Oct-24 does not match header Date 2026-Oct-25"
+            "top changelog date 2026-Dec-24 does not match header Date 2026-Dec-28"
         )
 
     def test_missing_readme_row(self):

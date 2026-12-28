@@ -112,7 +112,7 @@ which ones load; plugins commented out in its `PLUGINS` list are not enabled by 
 | `annwnQuestSearch.lua`    | Looks up the quest you are reading about on annwn.info, as a clipboard copy and clickable link.                      |
 | `bardSongTLAs.lua`        | Bard songs with three-letter acronyms.                                                                               |
 | `basicAliases.lua`        | General-purpose aliases and triggers for all characters.                                                             |
-| `characterLog.lua`        | Per-character, per-day session logging, named from GMCP.                                                             |
+| `characterLog.lua`        | Per-character, per-day session logging, named by charname.lua.                                                       |
 | `clipCommandOutput.lua`   | Copies the output of a command to the clipboard.                                                                     |
 | `combatEventsTracker.lua` | Combat events and status tracker.                                                                                    |
 | `druidSpellTLAs.lua`      | Druid invoke and evoke spells with three-letter acronyms.                                                            |
@@ -188,9 +188,13 @@ Older plugins are being brought up to this standard as they are revised.
 
 ## Notes
 
-- `characterLog.lua` writes under `<config>/logs/`. This repo includes a `.gitignore` with
-  `logs/`. If your Rune config directory is a git checkout, copy that entry into its
-  `.gitignore` so session logs are never committed.
+- `characterLog.lua` writes under `<config>/eljayPlugins/logs/`, inside this repo.
+  The repo's `.gitignore` ignores `logs/`, so session logs are not committed.
+- To move logs from the old `<config>/logs/` folder, run
+  `python3 tools/importOldLogs.py --config-dir ~/.config/rune`. On Windows pass your Rune
+  config path instead. The tool moves a log when the new path is empty, and appends the
+  old content when a log already exists at the new path. It never overwrites existing
+  log data. Add `--dry-run` to preview the changes.
 - If a plugin fails to load, look for the `[initEljay] failed to load <name>` row under
   the start-up summary, then fix the plugin or comment out its name in the `PLUGINS` list.
 

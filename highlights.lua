@@ -114,12 +114,13 @@ local function build_needles()
   if needles_ready then return end
 
   for _, entry in ipairs(HIGHLIGHTS) do
-    local alternatives = entry.pattern:match("^%((.*)%)")
+    local suffix = entry.pattern:sub(-1) == " " and " " or ""
+    local alternatives = entry.pattern:match("^%((.*)%)%s*$")
     entry.needles = {}
 
     if alternatives then
       for item in alternatives:gmatch("[^|]+") do
-        entry.needles[#entry.needles + 1] = item
+        entry.needles[#entry.needles + 1] = item .. suffix
       end
     end
   end

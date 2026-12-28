@@ -15,24 +15,21 @@
 -- along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 -- Filename: eljayPlugins/druidSpellTLAs.lua
--- Purpose: Druid spells with three-letter acronyms (TLAs).
--- Version: 2.8
--- Date: 2026-Oct-26
+-- Purpose: Druid invoke and evoke spells with three-letter acronyms.
+-- Version: 2.9
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.8  2026-Oct-26  Added optional case-insensitive literal substring filtering to
---        list, matching aliases, commands, and analogues.
---   2.7  Removed the spell-alias section from help; added a list subcommand that
---        displays every TLA, the command it sends, and its analogue, grouping
---        equivalent commands.
---   2.6  Command renamed druidSpellTLAs with druid as the short alias; one-row
---        loader line; all spell TLAs now share a single alias; duplicate-TLA
---        check; settings no longer re-saved on load.
---   2.5  Added enabled/debug toggles and persisted settings; aliases respect
---        the enabled state.
+--   2.9  2026-Dec-28  Header now uses the same short-alias rows as help; the spell
+--        alias regex is registered as druid-spell-tla; helpstyle and stored
+--        toggles are read on first use.
+--   2.8  Add case-insensitive literal substring filter to list, matching aliases, commands, and analogues.
+--   2.7  Remove spell-alias section from help; list shows every TLA, command, and analogue grouped by command.
+--   2.6  Rename command to druidSpellTLAs with druid alias; one-row loader; one shared spell alias; duplicate check; no load save.
+--   2.5  Add enabled/debug toggles with saved settings; aliases respect enabled state.
 --
 -- How it works:
 --   * Each row in the spells table maps a shorthand alias to a verb + element,
@@ -44,12 +41,12 @@ TODO:
 --     optional text matches those fields as a case-insensitive literal substring.
 --   * When disabled, spell aliases do nothing; settings persist in rune.store.
 --
--- Commands (type without "/"; "druid" is a short alias for "druidSpellTLAs"):
+-- Commands (type without "/"):
 --   druidSpellTLAs                show this help
+--   druid list [text]             list aliases; optionally filter
+--   druid on|off                  enable or disable all druid TLAs
+--   druid debug on|off            enable or disable debug messages
 --   druid                         short alias for druidSpellTLAs
---   druidSpellTLAs list [text]    list aliases; optionally filter by text
---   druidSpellTLAs on|off         enable / disable all druid TLAs
---   druidSpellTLAs debug on|off   enable / disable debug messages
 --
 -- Tweaks (top of file):
 --   * spells    spell TLA, verb and element mappings
@@ -60,14 +57,14 @@ local LOAD_STARTED = os.clock()
 local NAME = "druidSpellTLAs"
 local SHORT = "druid"
 
-local VERSION = "2.8"
+local VERSION = "2.9"
 local SETTINGS_KEY = "druidSpellTLAs.settings"
 local LOAD_MS = 0
 
-local H = require("helpstyle")
-
+local H
 local enabled = true
 local debug_enabled = false
+local settings_loaded = false
 
 local function load_settings()
   if not (rune and rune.store and type(rune.store.get) == "function") then
@@ -83,6 +80,12 @@ local function load_settings()
       debug_enabled = settings.debug
     end
   end
+end
+
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  load_settings()
 end
 
 local function save_settings()
@@ -102,6 +105,7 @@ local function save_settings()
 
   local saved = pcall(rune.store.set, SETTINGS_KEY, settings)
   if saved then
+    settings_loaded = true
     if type(settings.enabled) == "boolean" then
       enabled = settings.enabled
     end
@@ -111,7 +115,9 @@ local function save_settings()
   end
 end
 
-load_settings()
+local function ensure_helpstyle()
+  if not H then H = require("helpstyle") end
+end
 
 local function onoff(value)
   return value and "on" or "off"
@@ -313,12 +319,14 @@ for _, spell in ipairs(spells) do
 end
 
 local function help()
+  ensure_helpstyle()
+  ensure_settings()
   rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   rune.echo(H.section("Commands"))
   rune.echo(H.line(NAME, "show this help"))
-  rune.echo(H.line(SHORT .. " list [text]", "list aliases; optional filter"))
-  rune.echo(H.line(SHORT .. " on|off", "enable / disable all druid TLAs"))
-  rune.echo(H.line(SHORT .. " debug on|off", "enable / disable debug messages"))
+  rune.echo(H.line(SHORT .. " list [text]", "list aliases; optionally filter"))
+  rune.echo(H.line(SHORT .. " on|off", "enable or disable all druid TLAs"))
+  rune.echo(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
   rune.echo(H.foot(string.format(
     "v%s  enabled=%s debug=%s bindings=3  load=%dms",
@@ -330,6 +338,7 @@ local function help()
 end
 
 local function list_aliases(filter)
+  ensure_helpstyle()
   filter = (filter or ""):lower()
 
   local groups = {}
@@ -378,6 +387,7 @@ local function list_aliases(filter)
 end
 
 local function command(args, _ctx)
+  ensure_settings()
   local text = tostring(args or ""):lower()
   local subcommand = text:match("^(%S*)") or ""
   local rest = text:match("^%S+%s*(.*)$") or ""
@@ -413,6 +423,7 @@ rune.alias.exact(NAME, command)
 rune.alias.exact(SHORT, command)
 
 rune.alias.regex("^(" .. table.concat(names, "|") .. ")(?:[ ]+(.+))?$", function(matches)
+  ensure_settings()
   local name = matches and matches[1]
   local row = name and lookup[name]
   if not row then
@@ -437,7 +448,7 @@ rune.alias.regex("^(" .. table.concat(names, "|") .. ")(?:[ ]+(.+))?$", function
 
   dbg("sending: %s", command_text)
   rune.send(command_text)
-end)
+end, { name = "druid-spell-tla" })
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 

@@ -16,13 +16,15 @@
 
 -- Filename: eljayPlugins/oocWikiSearch.lua
 -- Purpose: Search and open pages on the OOC wiki (Order of Chaos).
--- Version: 2.9
--- Date: 2026-Oct-25
+-- Version: 2.10
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
+--   2.10  2026-Dec-28  Clean remote wiki text and error rows before echo:
+--        drop ANSI escape strings and replace other control bytes.
 --   2.9  2026-Oct-25  A page opened automatically (single hit or exact title match) also
 --        copies its URL, not only a page picked by number.
 --   2.8  Fix URL clipboard copy: rune.clipboard is no longer required to be
@@ -66,7 +68,7 @@ local LOAD_START = os.clock()
 local NAME = "oocWikiSearch"
 local SHORT = "ooc"
 
-local VERSION = "2.9"
+local VERSION = "2.10"
 local BASE_URL = "https://ooc.dune.net"
 local USER_AGENT = "Rune-oocWikiSearch/" .. VERSION
 local MAX_RESULTS, MAX_PAGE, MAX_BODY = 30, 16000, 500000
@@ -202,6 +204,19 @@ local STRIP = {
   "<!%-%-.-%-%->",
 }
 
+-- Make remote wiki text safe to echo: drop ANSI escape strings, then turn
+-- any other control byte into a space. ESC never reaches the terminal.
+-- Page text keeps tabs and newlines; single-line text flattens them.
+local CONTROL = "[%z\1-\31\127\128-\159]"
+local function clean(text, keep_layout)
+  text = tostring(text or ""):gsub("\27%[[0-?]*[ -/]*[@-~]", "")
+  return (text:gsub(CONTROL, function(c)
+    local b = string.byte(c)
+    if keep_layout and (b == 9 or b == 10) then return c end
+    return " "
+  end))
+end
+
 local function html_to_text(value)
   value = tostring(value or "")
   for _, pattern in ipairs(STRIP) do value = value:gsub(pattern, "") end
@@ -217,7 +232,7 @@ local function html_to_text(value)
   value = value:gsub("\r\n?", "\n")
   value = value:gsub("[ \t]+\n", "\n"):gsub("\n[ \t]+", "\n")
   value = value:gsub("\n%s*\n%s*\n+", "\n\n")
-  return trim(value)
+  return clean(trim(value), true)
 end
 
 local function shell_quote(value)
@@ -250,7 +265,7 @@ local function http(url, fields)
 
   local output = pipe:read("*a") or ""
   if not pipe:close() then
-    return nil, "curl failed: " .. trim(output):sub(1, 200)
+    return nil, "curl failed: " .. clean(trim(output):sub(1, 200))
   end
 
   dbg("received " .. #output .. " bytes")
@@ -275,7 +290,7 @@ local function parse_results(body)
   for href, title in body:gmatch(
     '<[Aa][^>]-[Hh][Rr][Ee][Ff]=["\']([^"\']-)["\'][^>]*>(.-)</[Aa]>'
   ) do
-    local path, text = normalize_path(href), html_to_text(title)
+    local path, text = normalize_path(href), clean(html_to_text(title))
     if path and text ~= "" and not seen[path] and not IGNORED[text:lower()] then
       seen[path] = true
       results[#results + 1] = { path = path, title = text }

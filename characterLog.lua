@@ -16,13 +16,15 @@
 
 -- Filename: eljayPlugins/characterLog.lua
 -- Purpose: Per-character, per-day session logging via rune.log (GMCP name)
--- Version: 2.15
--- Date: 2026-Nov-15
+-- Version: 2.16
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
+--   2.16  2026-Dec-28  Create the log folder private (0700 on POSIX) before
+--        rune.log.start, so Rune never creates it with default permissions.
 --   2.15  2026-Nov-15  Queued writes: the output hook only appends to an in-memory queue,
 --        written with one rune.log.write call per flush (1s timer, 200
 --        lines, before your own echo, on stop/disconnect/rollover). The
@@ -37,6 +39,8 @@ TODO:
 --     lowercased for file names; without that module, GMCP Char.Base is
 --     used. One log file per character per day, appended on re-login:
 --         <config_dir>/logs/<character>/<character>_<YYYY-MM-DD>.log
+--     The log folder is created private (0700 on Linux and macOS) before
+--     the log starts.
 --     A session running past midnight rolls over to the next day's file.
 --   * On load/login one row is printed: the full log path, which
 --     includes the character name.
@@ -65,7 +69,7 @@ TODO:
 --     charlog time on|off     prefix server lines with [HH:MM:SS] (default on)
 
 local T0 = os.clock()
-local VERSION = "2.15"
+local VERSION = "2.16"
 
 -- Command names: full command and short alias.
 local NAME = "characterLog"
@@ -208,17 +212,22 @@ local function log_path_for(day)
     return string.format("%s/%s_%s.log", log_dir, charname, day)
 end
 
--- Create the log directory (only called when rune.log.start failed).
+-- Create the log directory private before rune.log.start (logs hold chat).
 local function ensure_dir()
     local q = qpath(log_dir)
     if not q then
         say("unsupported characters in log directory: " .. log_dir)
         return false
     end
-    -- Parents are created; POSIX directories are private (logs hold chat).
-    os.execute(IS_WIN and ("mkdir " .. q .. " >nul 2>&1")
-                      or ("umask 077; mkdir -p " .. q))
-    dbg("created " .. log_dir)
+    -- Parents are created; POSIX directories are private. chmod 700 also
+    -- tightens a directory that an earlier run or Rune created already.
+    local ok = os.execute(IS_WIN and ("mkdir " .. q .. " >nul 2>&1")
+                                   or ("umask 077; mkdir -p " .. q
+                                       .. " && chmod 700 " .. q))
+    if not (ok == true or ok == 0) then
+        dbg("could not create or tighten " .. log_dir)
+    end
+    dbg("ready " .. log_dir)
     return true
 end
 
@@ -237,13 +246,10 @@ local function start_log()
 
     local day = today()
     local target = log_path_for(day)
-    -- Try first (the directory usually exists); create it only on failure.
+    -- Create the directory first so Rune never creates it with default
+    -- permissions.
+    if not ensure_dir() then return end
     local path, err = rune.log.start(target, { raw = raw_mode })
-    if not path then
-        dbg("start failed (" .. tostring(err) .. "); creating directory")
-        if not ensure_dir() then return end
-        path, err = rune.log.start(target, { raw = raw_mode })
-    end
 
     if path then
         started_by_us, writing, log_day = true, true, day

@@ -16,13 +16,15 @@
 
 -- Filename: eljayPlugins/hangmanSolver.lua
 -- Purpose: Solves hangman puzzles using an online solver (needs curl).
--- Version: 2.7
--- Date: 2026-Oct-25
+-- Version: 2.8
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
+--   2.8  2026-Dec-28  Force HTTPS in curl. Drop escape strings and other
+--        control bytes from solver words and debug output before echo.
 --   2.7  2026-Oct-25  Updated command handling, persisted settings, and help to repo conventions.
 --   2.6  Brought commands, help, load-time reporting, and output in line with repo conventions.
 --   2.5  Brought to standard: Purpose aligned with the README, short alias hms,
@@ -40,7 +42,8 @@ TODO:
 --   * Uses "Failed letters: <letters>" lines to look up possible guesses.
 --   * Solves a few well-known "emp" patterns locally without a lookup.
 --   * Caches lookups and pauses briefly after a failed request.
---   * Works on Linux, macOS, and Windows with curl; shell-bound puzzle data is sanitized.
+--   * Works on Linux, macOS, and Windows with curl; requests use HTTPS only,
+--     and shell-bound puzzle data is sanitized.
 --   * Settings (on/off and debug) are saved with rune.store.
 --
 -- Commands (type without "/"; "hms" is a short alias for "hangmanSolver"):
@@ -59,7 +62,7 @@ local LOAD_MS = 0
 local NAME = "hangmanSolver"
 local SHORT = "hms"
 
-local VERSION = "2.7"
+local VERSION = "2.8"
 local SETTINGS_KEY = NAME .. ".settings"
 
 local H = require("helpstyle")
@@ -155,20 +158,29 @@ local function set_debug(value)
   debug_enabled = value
 end
 
+-- Make solver text safe to echo: drop ANSI escape strings and replace
+-- remaining control bytes with spaces, so ESC never reaches the terminal.
+local function clean(text)
+  text = tostring(text or ""):gsub("\27%[[0-?]*[ -/]*[@-~]", "")
+  return (text:gsub("[%z\1-\31\127\128-\159]", " "))
+end
+
 local function extract_words(json_string)
   local words = {}
   for word in json_string:gmatch('"word"%s*:%s*"([^"]*)"') do
-    words[#words + 1] = word
+    words[#words + 1] = clean(word)
   end
   return words
 end
 
 local function curl_command(url)
   if IS_WINDOWS then
-    return 'curl.exe -s -L --connect-timeout 2 --max-time 3 "' .. url .. '" 2>NUL'
+    return 'curl.exe -s -L --proto "=https" --connect-timeout 2 --max-time 3 "'
+      .. url .. '" 2>NUL'
   end
 
-  return "curl -s -L --connect-timeout 2 --max-time 3 '" .. url .. "' 2>/dev/null"
+  return "curl -s -L --proto '=https' --connect-timeout 2 --max-time 3 '"
+    .. url .. "' 2>/dev/null"
 end
 
 local function run_command(cmd)
@@ -254,7 +266,7 @@ local function solve_hangman(wrong_guesses)
     return
   end
 
-  dbg("Raw response (" .. #response .. " chars): " .. response:sub(1, 200))
+  dbg("Raw response (" .. #response .. " chars): " .. clean(response:sub(1, 200)))
 
   local words = extract_words(response)
   if #words > 0 then

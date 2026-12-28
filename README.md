@@ -171,7 +171,7 @@ Older plugins are being brought up to this standard as they are revised.
 - `hangmanSolver.lua` works on Windows: it uses `curl.exe`, which is included with
   current versions of Windows 10 and 11, and `cmd.exe` quoting.
 - `characterLog.lua` works on Windows: it creates its log folder with `cmd.exe`'s
-  `mkdir` (Linux and macOS use `mkdir -p` with a private umask). Two differences:
+  `mkdir` (Linux and macOS use `mkdir -p` with a private umask, then `chmod 700`). Two differences:
   - A config path containing `"` or `%` is refused with a message, because it cannot be
     quoted safely for `cmd.exe`.
   - Windows does not get the private-folder permissions Linux does; the logs inherit

@@ -246,6 +246,11 @@ When providing or updating a plugin:
 - Only bump the major version if there is an explicit and justified reason
 - The version in the header, the `VERSION` constant in the code, and the help footer must all match
 
+## Commits
+
+- Never add AI co-author trailers or "Generated with" lines to commit messages
+- Keep each file's changelog entry and header comment in its own words. Do not copy the same comment text into other files
+
 ## Pre-flight checklist before finalizing a plugin
 
 Before considering a plugin complete, confirm:

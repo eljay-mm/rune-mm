@@ -369,9 +369,9 @@ end)
 local mix_use_keys = {}
 for _, item in ipairs(mixAliases) do mix_use_keys[#mix_use_keys + 1] = item.alias end
 for _, item in ipairs(useAliases) do mix_use_keys[#mix_use_keys + 1] = item.alias end
+table.sort(mix_use_keys, function(a, b) return #a > #b end)
 
 rune.alias.regex("^(" .. table.concat(mix_use_keys, "|") .. ")(?:\\s+(.*))?$", function(matches)
-  ensure_settings()
   local key = matches[1]
   local args = trim(matches[2] or "")
 

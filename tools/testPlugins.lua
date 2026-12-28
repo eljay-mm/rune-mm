@@ -505,15 +505,25 @@ for _, file in ipairs(files) do
         end
 
         if name then
+          local help_before = #env.echo
           local hok, hres = run_handler(env, name, "")
           check(hok, file .. " (" .. mode .. "): " .. tostring(hres))
           check(hok and hres > 0, file .. " (" .. mode .. "): bare '" .. name .. "' printed no help")
+          for i = help_before + 1, #env.echo - 1 do
+            check(#env.echo[i] <= 76,
+              file .. " (" .. mode .. "): help line longer than 76 chars: " .. env.echo[i])
+          end
         end
 
         if short then
+          local help_before = #env.echo
           local hok, hres = run_handler(env, short, "")
           check(hok, file .. " (" .. mode .. "): " .. tostring(hres))
           check(hok and hres > 0, file .. " (" .. mode .. "): bare '" .. short .. "' printed no help")
+          for i = help_before + 1, #env.echo - 1 do
+            check(#env.echo[i] <= 76,
+              file .. " (" .. mode .. "): help line longer than 76 chars: " .. env.echo[i])
+          end
         end
 
         if charname and short then

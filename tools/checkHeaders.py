@@ -294,6 +294,11 @@ def check_plugin_lists(lua_files, issues):
     for loader in LOADERS:
         entries = read_plugins(loader, issues)
         listed[loader] = {name: active for name, _, active in entries}
+        names = [name for name, _, _ in entries]
+        if names != sorted(names, key=str.lower):
+            issues.append(
+                f"{loader}: PLUGINS entries are not in alphabetical order"
+            )
         for name, lineno, active in entries:
             if not (ROOT / f"{name}.lua").exists():
                 note = "" if active else " (commented out)"

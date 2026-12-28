@@ -142,6 +142,10 @@ local useAliases = {
   { alias = "hbl",  mixAlias = "mbl",  verb = "throw", mixture = "a temporarily charred herbal mixture" },
 }
 
+local mix_by_alias, use_by_alias = {}, {}
+for _, item in ipairs(mixAliases) do mix_by_alias[item.alias] = item end
+for _, item in ipairs(useAliases) do use_by_alias[item.alias] = item end
+
 local LOAD_MS
 
 local function onoff(value)
@@ -354,67 +358,57 @@ local function runCommand(args)
   end
 end
 
-local function registerCommandAlias(name)
-  rune.alias.exact(name, function(args, ctx)
-    runCommand(args)
-  end)
-end
+rune.alias.exact(NAME, function(args, ctx)
+  runCommand(args)
+end)
 
-local function registerMixAlias(item)
-  rune.alias.exact(item.alias, function(args, ctx)
-    local quantity = trim(args)
-    if quantity ~= "" then
-      local amount = tonumber(quantity)
-      if not quantity:match("^%d+$") or not amount or amount <= 0 then
+rune.alias.exact(SHORT, function(args, ctx)
+  runCommand(args)
+end)
+
+local mix_use_keys = {}
+for _, item in ipairs(mixAliases) do mix_use_keys[#mix_use_keys + 1] = item.alias end
+for _, item in ipairs(useAliases) do mix_use_keys[#mix_use_keys + 1] = item.alias end
+
+rune.alias.regex("^(" .. table.concat(mix_use_keys, "|") .. ")(?:\\s+(.*))?$", function(matches)
+  ensure_settings()
+  local key = matches[1]
+  local args = trim(matches[2] or "")
+
+  local mix = mix_by_alias[key]
+  if mix then
+    if args ~= "" then
+      local amount = tonumber(args)
+      if not args:match("^%d+$") or not amount or amount <= 0 then
         say("Quantity must be a positive whole number.")
         return
       end
     end
-
-    local command = mixCommand(item)
-    if quantity ~= "" then
-      command = command .. " " .. quantity
-    end
+    local command = mixCommand(mix)
+    if args ~= "" then command = command .. " " .. args end
     send(command)
-  end)
-end
+    return
+  end
 
-local function registerUseAlias(item)
-  rune.alias.exact(item.alias, function(args, ctx)
-    if not item.verb or not item.mixture then
-      say(item.alias .. " is not configured yet; edit its entry in useAliases.")
+  local use = use_by_alias[key]
+  if use then
+    if not use.verb or not use.mixture then
+      say(key .. " is not configured yet; edit its entry in useAliases.")
       return
     end
-
-    if item.verb ~= "eat" and item.verb ~= "throw" then
-      say(item.alias .. " has an invalid verb; use 'eat' or 'throw'.")
+    if use.verb ~= "eat" and use.verb ~= "throw" then
+      say(key .. " has an invalid verb; use 'eat' or 'throw'.")
       return
     end
-
-    local target = trim(args)
-    if target ~= "" and not target:match("^[%w _%-]+$") then
+    if args ~= "" and not args:match("^[%w _%-]+$") then
       say("Target may contain only letters, numbers, spaces, underscores and hyphens.")
       return
     end
-
-    local command = item.verb .. " '" .. item.mixture .. "'"
-    if target ~= "" then
-      command = command .. " " .. target
-    end
+    local command = use.verb .. " '" .. use.mixture .. "'"
+    if args ~= "" then command = command .. " " .. args end
     send(command)
-  end)
-end
-
-registerCommandAlias(NAME)
-registerCommandAlias(SHORT)
-
-for _, item in ipairs(mixAliases) do
-  registerMixAlias(item)
-end
-
-for _, item in ipairs(useAliases) do
-  registerUseAlias(item)
-end
+  end
+end, { name = NAME .. "-mix-use" })
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 

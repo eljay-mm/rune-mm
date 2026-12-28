@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/vitalsChanges.lua
 -- Purpose: Shows hp/sp/st losses and gains in the main window (GMCP-driven).
--- Version: 2.8
--- Date: 2026-Oct-26
+-- Version: 2.9
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.8  2026-Oct-26  Standardized command names, help, settings writes and header.
+--   2.9  2026-Dec-28  Removed the ignored name option from exact aliases.
+--   2.8  Standardized command names, help, settings writes and header.
 --   2.7  Added persistent debug state, exact bare command aliases, help and
 --        load-time reporting.
 --
@@ -56,7 +57,7 @@ local SHORT = "vitals"
 
 local H = require("helpstyle")
 
-local VERSION = "2.8"
+local VERSION = "2.9"
 local SETTINGS_KEY = "vitals.settings"
 
 local PACKAGES = { "Char.Vitals", "Char.Status", "Char.Stats", "Char.Info" }
@@ -273,11 +274,11 @@ load_settings()
 -- Bare commands are aliases; rune.command.add would create slash commands.
 rune.alias.exact(NAME, function(args, ctx)
   run_command(args)
-end, { name = NAME })
+end)
 
 rune.alias.exact(SHORT, function(args, ctx)
   run_command(args)
-end, { name = SHORT })
+end)
 
 for _, package in ipairs(PACKAGES) do
   rune.gmcp.on(package, on_vitals(package))

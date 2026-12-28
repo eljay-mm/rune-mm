@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/spellTLAs.lua
 -- Purpose: General spell Three Letter Aliases, optionally targettable.
--- Version: 3.9
--- Date: 2026-Oct-21
+-- Version: 3.10
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   3.9  2026-Oct-21  Match longer spell aliases before shorter prefixes.
+--   3.10  2026-Dec-28  Removed bbm and cen; added cbm; exact handlers take args.
+--   3.9  Match longer spell aliases before shorter prefixes.
 --   3.8  Standard pass: NAME/SHORT constants, help footer, load-time reporting, and cyan loader prefix.
 --   3.7  Standard pass: spellTLAs command (short alias spell), on/off and debug persisted, loader line, version footer.
 --   3.6  Repo-style header and command summary cleanup; behavior preserved.
@@ -37,7 +38,7 @@ TODO:
 -- How it works:
 --   * cast("cXX", "spell name") adds a spell to a lookup table: cXX [target] -> cast 'spell name' [target]
 --   * every key starting with "c" also gets an n-alias: nXX -> aff clear 'spell name'
---   * keys not starting with "c" (ill, bbm, ssh, ssw) only get the cast alias
+--   * keys not starting with "c" (ill, ssh, ssw) only get the cast alias
 --   * one regex alias handles all cast keys and one handles all n-keys
 --   * longer aliases are matched before shorter prefixes
 --   * targets are validated before being sent; unsafe or overlong targets are refused
@@ -63,10 +64,10 @@ local LOAD_STARTED = os.clock()
 local NAME  = "spellTLAs"
 local SHORT = "spell"
 
-local VERSION = "3.9"
+local VERSION = "3.10"
 local MAX_TARGET = 60
 
-local casts    = {}   -- key -> spell name (cXX, ill, bbm, ...)
+local casts    = {}   -- key -> spell name (cXX, ill, ...)
 local clears   = {}   -- nkey -> spell name (nXX)
 local registry = {}   -- ordered { {key, spell}, ... } used by the list command
 
@@ -152,7 +153,7 @@ cast("cae", "aegis")
 cast("cah", "air halo")
 cast("car", "armor")
 cast("caa", "augment aura")
-cast("bbm", "battlefield medic")
+cast("cbm", "battlefield medic")
 cast("cble", "bless")
 cast("cblink", "blink")
 cast("ccf", "channel faith")
@@ -160,7 +161,6 @@ cast("cca", "consecrate armor")
 cast("ccw", "consecrate weapon")
 cast("cdv", "demigod visage")
 cast("ces", "elemental shield")
-cast("cen", "enlighten")
 cast("ceq", "equality")
 cast("cfl", "fearless")
 cast("cfz", "frenzy")
@@ -419,13 +419,13 @@ local function handle(line)
   end
 end
 
--- Bare commands are exact aliases; commands with arguments use one regex alias.
+-- Exact aliases receive the text after the command; keep a regex alias too.
 rune.alias.exact(NAME, function(args, ctx)
-  show_help()
+  handle(args)
 end)
 
 rune.alias.exact(SHORT, function(args, ctx)
-  show_help()
+  handle(args)
 end)
 
 rune.alias.regex("^(" .. NAME .. "|" .. SHORT .. ")[ ]+(.+)$", function(match)

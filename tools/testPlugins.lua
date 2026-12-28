@@ -6,7 +6,8 @@
 -- Every plugin loads with a stub of the Rune API and stub helpstyle/charname
 -- modules. Each plugin must load without error, print a load line, register its
 -- full command and short alias, show help for both, and handle the on/off and
--- debug toggles. Both a logged-in and a pre-login character are tested.
+-- debug toggles. Both a logged-in and a pre-login character are tested. No
+-- alias may be registered by two plugin files.
 
 local ROOT = (arg and arg[0] or "tools/testPlugins.lua"):match("^(.*)[/\\]tools[/\\][^/\\]+$") or "."
 
@@ -327,26 +328,71 @@ local function run_exact_handler(env, cmd, args)
   return true, printed_since(env, before)
 end
 
--- Run a command. For bare commands, an exact alias is used when present,
--- otherwise the regex alias. For commands with arguments, an exact alias that
--- only shows help is skipped when a regex alias exists and saves something.
+-- Run a command. As in Rune, exact aliases are checked first; the regex alias
+-- is used only when the command has no exact alias.
 local function run_handler(env, cmd, args)
   args = args or ""
-  local has_exact = env.exact[cmd] ~= nil
-  local has_regex = #regex_aliases_for(env, cmd) > 0
-  if args == "" then
-    if has_exact then return run_exact_handler(env, cmd, args) end
-    return run_regex_handler(env, cmd, args)
-  end
-  if has_exact then
-    local writes = env.store_writes
-    local ok, printed = run_exact_handler(env, cmd, args)
-    if not ok then return false, printed end
-    if env.store_writes > writes or not has_regex then
-      return true, printed
-    end
+  if env.exact[cmd] ~= nil then
+    return run_exact_handler(env, cmd, args)
   end
   return run_regex_handler(env, cmd, args)
+end
+
+-- Literal alias words at the start of a regex alias pattern: the top-level
+-- group right after "^". Handles "^(word|word)...", "^(?:word|word)...",
+-- and optional suffixes such as "^(goto(?:Aliases)?...".
+local function pattern_alias_keys(pattern)
+  if pattern:sub(1, 2) ~= "^(" then return {} end
+
+  -- Find the matching ")" of the first group, skipping nested groups.
+  local depth, close = 0, nil
+  for i = 2, #pattern do
+    local c = pattern:sub(i, i)
+    if c == "(" then
+      depth = depth + 1
+    elseif c == ")" then
+      depth = depth - 1
+      if depth == 0 then close = i break end
+    end
+  end
+  if not close then return {} end
+
+  local inner = pattern:sub(3, close - 1):gsub("^%?:", "")
+  local keys = {}
+  if inner:find("(", 1, true) then
+    -- Optional literal suffixes, such as "goto(?:Aliases)?".
+    local word = inner:match("^([%w_%-]+)") or ""
+    if word ~= "" then keys[1] = word end
+    for suffix in inner:gmatch("%(%?:([%w_%-]+)%)%?") do
+      word = word .. suffix
+      keys[#keys + 1] = word
+    end
+    return keys
+  end
+  for alt in (inner .. "|"):gmatch("(.-)|") do
+    if alt:match("^[%w_%-]+$") then keys[#keys + 1] = alt end
+  end
+  return keys
+end
+
+local alias_owner = {}
+
+local function check_duplicate_aliases(file, env)
+  local function add(key)
+    local owner = alias_owner[key]
+    if owner == nil then
+      alias_owner[key] = file
+    elseif owner ~= file then
+      check(false, "alias '" .. key .. "' is registered by both "
+        .. owner .. " and " .. file)
+    end
+  end
+  for cmd in pairs(env.exact) do add(cmd) end
+  for _, entry in ipairs(env.regex) do
+    if not entry.trigger then
+      for _, key in ipairs(pattern_alias_keys(entry.pattern)) do add(key) end
+    end
+  end
 end
 
 local function read_names(file)
@@ -410,6 +456,7 @@ for _, file in ipairs(files) do
 
       if ok then
         if charname then
+          check_duplicate_aliases(file, env)
           -- Simulate charname.lua reporting the name for the first time.
           for _, cb in ipairs(env.charname_callbacks or {}) do
             pcall(cb, nil, "tester")

@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/basicAliases.lua
 -- Purpose: Provides shared aliases and automatic responses for all characters
--- Version: 2.19
--- Date: 2026-Nov-09
+-- Version: 2.20
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.19  2026-Nov-09  Updated some aliases & triggers.
+--   2.20  2026-Dec-28  Removed cwo; spellTLAs now owns it.
+--   2.19  Updated some aliases & triggers.
 --   2.18  Added list [text] with case-insensitive literal substring filtering
 --        by alias name or mapped command.
 --   2.17  Removed rrl and rrr; research aliases are handled by
@@ -74,7 +75,7 @@ local LOAD_STARTED = os.clock()
 local NAME = "basicAliases"
 local SHORT = "basic"
 
-local VERSION = "2.19"
+local VERSION = "2.20"
 local GROUP = NAME
 local SETTINGS_KEY = "basicAliases.settings"
 local debugOn = false
@@ -170,7 +171,6 @@ A("mp", "mount pegasus")
 A("dism", "dismount pegasus;hitch pegasus post")
 A("lip", "look in portal")
 A("ep", "enter portal")
-A("cwo", "cast 'word of recall'")
 A("ahall", "alliance gohall")
 A("hall", "clan gohall")
 

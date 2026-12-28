@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/jmcSolver.lua
 -- Purpose: Joint Magical Consortium (JMC) projectile puzzle - standalone solver (no website, no network).
--- Version: 1.19
--- Date: 2026-Nov-11
+-- Version: 1.20
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.19  2026-Nov-11  Sweep follows the real wording ("You take 2 of an angled mirror rotated ..."), and forgets the grid square when you leave the grid.
+--   1.20  2026-Dec-28  The command word passes its arguments to subcommands.
+--   1.19  Sweep follows the real wording ("You take 2 of an angled mirror rotated ..."), and forgets the grid square when you leave the grid.
 --   1.18 `sweep on|off`: takes everything (cfg.sweepcmd) whenever a mirror lies on the ground, for a full restart.
 --   1.17 Solutions are listed by the fewest rows to walk (from A-1, sweeping upwards), then mirror count; a wider candidate pool is searched so the simplest walks are found.
 --   1.16 Dropped mirrors survive a reload (rune.store); `plan` draws the map with progress; an unchanged puzzle reuses the last result; clearer map errors and a stale-look warning.
@@ -90,7 +91,7 @@ TODO:
 local T0 = os.clock()      -- load timer, reported in the help footer
 local LOAD_MS = 0
 
-local VERSION = "1.19"
+local VERSION = "1.20"
 
 -- Command names: full command and short alias.
 local NAME  = "jmcSolver"
@@ -1557,10 +1558,14 @@ local function dispatch(m, ctx)
   end
 end
 
--- Bare command and short alias show the help; subcommands go through one regex alias
-local function helpHandler(args, ctx) showHelp() end
-rune.alias.exact(NAME, helpHandler)
-rune.alias.exact(SHORT, helpHandler)
+-- The command word routes subcommands; bare input shows help. The regex alias
+-- also covers older Rune versions that try regex aliases first.
+local function commandHandler(args, ctx)
+  local sub, rest = tostring(args or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  dispatch({ sub, rest }, ctx)
+end
+rune.alias.exact(NAME, commandHandler)
+rune.alias.exact(SHORT, commandHandler)
 rune.alias.regex("^(?:" .. NAME .. "|" .. SHORT .. ")\\s+(\\S+)(?:\\s+(.*))?$", dispatch, { name = NAME .. "-cmd" })
 rune.alias.exact("jms", NAME .. " solve")
 

@@ -16,14 +16,17 @@
 
 -- Filename: eljayPlugins/clipCommandOutput.lua
 -- Purpose: Copy the output of a command to the clipboard.
--- Version: 2.11
--- Date: 2026-Nov-15
+-- Version: 2.12
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.11  2026-Nov-15  Added `clip echo on|off` to toggle Rune-output capture; persisted.
+--   2.12  2026-Dec-28  Header commands now mirror the help screen, with the clip
+--        alias row added; echo and debug labels agree in header and help;
+--        helpstyle and saved settings wait for first use.
+--   2.11  Added clip echo on|off to persist the Rune-output capture toggle.
 --   2.10   Optionally capture Rune's own output (rune.echo) during a capture.
 --   2.9    Drop the startup store write; load time is kept in memory only.
 --   2.8    Finish empty captures on confirmed prompts; reset idle timers.
@@ -45,14 +48,15 @@ TODO:
 --   * A capture ends on a confirmed prompt, timeout, or safety limit.
 --   * Typing either command without arguments shows help.
 --
--- Commands (type without "/"; "clip" is the short alias for "clipCommandOutput"):
+-- Commands (type without "/"):
 --   clipCommandOutput       show this help
 --   clip <command>          send it and copy the output
 --   clip last               copy the previous capture again
 --   clip show               display the last capture
---   clip on|off             enable / disable the plugin
---   clip echo on|off        include / exclude Rune's own output in the clip
---   clip debug on|off       enable / disable debug messages
+--   clip on|off             enable or disable the plugin
+--   clip echo on|off        include Rune's own output in the clip
+--   clip debug on|off       enable or disable debug messages
+--   clip                    short alias for clipCommandOutput
 --
 -- Tweaks (top of file):
 --   * IDLE          seconds without new output before the capture ends (0.2–30)
@@ -68,7 +72,7 @@ local LOAD_STARTED = os.clock()
 local NAME = "clipCommandOutput"
 local SHORT = "clip"
 
-local VERSION = "2.11"
+local VERSION = "2.12"
 local STORE_KEY = "eljay.clipCommandOutput"
 local MIN_IDLE = 0.2
 local MAX_IDLE = 30
@@ -88,7 +92,7 @@ local CONFIG = {
 CONFIG.IDLE = math.max(MIN_IDLE, math.min(MAX_IDLE, CONFIG.IDLE))
 
 local TIMER_NAME = "clip_idle"
-local SETTINGS = {}
+local settings_loaded = false
 
 -- The original echo; this plugin's own messages always use it so they are
 -- never captured by the wrapper below.
@@ -111,7 +115,7 @@ local function read_settings()
 end
 
 local function apply_settings(settings)
-    SETTINGS = settings
+    settings_loaded = true
     if type(settings.enabled) == "boolean" then
         CONFIG.ENABLED = settings.enabled
     end
@@ -123,7 +127,11 @@ local function apply_settings(settings)
     end
 end
 
-apply_settings(read_settings())
+local function ensure_settings()
+    if not settings_loaded then
+        apply_settings(read_settings())
+    end
+end
 
 local function update_settings(mutate)
     local settings = read_settings()
@@ -138,7 +146,7 @@ local function update_settings(mutate)
     end
 end
 
-local LOAD_MS
+local LOAD_MS = 0
 
 local function paint(text)
     local ok, styled = pcall(function()
@@ -160,9 +168,12 @@ local function dbg(message)
     end
 end
 
-local H = require("helpstyle")
-
+local H
 local h_output, h_prompt
+
+local function ensure_helpstyle()
+    if not H then H = require("helpstyle") end
+end
 
 local function status_line()
     return string.format(
@@ -172,7 +183,7 @@ local function status_line()
         tostring(CONFIG.INCLUDE_ECHO),
         tostring(CONFIG.DEBUG),
         BINDINGS,
-        LOAD_MS or 0
+        LOAD_MS
     )
 end
 
@@ -183,7 +194,7 @@ local HELP = {
     { SHORT .. " show", "display the last capture" },
     { SHORT .. " on|off", "enable or disable the plugin" },
     { SHORT .. " echo on|off", "include Rune's own output in the clip" },
-    { SHORT .. " debug on|off", "toggle debug messages" },
+    { SHORT .. " debug on|off", "enable or disable debug messages" },
 }
 
 local function emit(value)
@@ -199,6 +210,7 @@ local function emit(value)
 end
 
 local function show_help()
+    ensure_helpstyle()
     emit(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
     emit(H.section("Commands"))
 
@@ -515,6 +527,7 @@ local SUBCOMMANDS = {
 }
 
 local function handle(args, ctx)
+    ensure_settings()
     args = type(args) == "string" and args:match("^%s*(.-)%s*$") or ""
 
     if args == "" then

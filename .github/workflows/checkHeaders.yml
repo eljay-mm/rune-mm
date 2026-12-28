@@ -30,3 +30,10 @@ jobs:
           done
       - name: Run plugin smoke tests
         run: lua5.1 tools/testPlugins.lua
+      - name: Run static analysis (luacheck)
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y luarocks
+          sudo luarocks install luacheck
+          luacheck *.lua

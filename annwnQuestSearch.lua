@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/annwnQuestSearch.lua
 -- Purpose: Looks up the quest you are reading about on annwn.info, as a clipboard copy and clickable link
--- Version: 2.10
+-- Version: 2.11
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.10  2026-Dec-28  The Usage quest status row now appears in the header;
+--   2.11  2026-Dec-28  Header command title standardised; on|off spacing aligned.
+--   2.10  The Usage quest status row now appears in the header;
 --        helpstyle and stored settings are read only when needed; old notes are
 --        condensed to one line each.
 --   2.9  Added the aqs short-alias help row and made settings writes load the latest stored table first.
@@ -47,10 +48,10 @@ TODO:
 --   * Safety: control characters are stripped before echo and the quest name
 --     is capped before URL generation.
 --
--- Commands:
+-- Commands (type without "/"):
 --   annwnQuestSearch             show this help
---   aqs on | off                 enable or disable the trigger
---   aqs debug on | off           enable or disable debug messages
+--   aqs on|off                  enable or disable the trigger
+--   aqs debug on|off            enable or disable debug messages
 --   aqs                          short alias for annwnQuestSearch
 --   Usage:
 --     quest status               shows and copies annwn URL
@@ -62,7 +63,7 @@ TODO:
 local LOAD_STARTED = os.clock()
 local LOAD_MS
 
-local VERSION         = "2.10"
+local VERSION         = "2.11"
 local NAME            = "annwnQuestSearch"
 local SHORT           = "aqs"
 local SEARCH_URL      = "https://annwn.info/quest/search/?search=quest&keyword="
@@ -86,11 +87,6 @@ local function paint(message)
 
   if type(style) == "table" and type(style.cyan) == "function" then
     local ok, text = pcall(style.cyan, "[" .. NAME .. "] ")
-    if ok and type(text) == "string" then
-      prefix = text
-    end
-  elseif type(style) == "function" then
-    local ok, text = pcall(style, "cyan", "[" .. NAME .. "] ")
     if ok and type(text) == "string" then
       prefix = text
     end
@@ -192,8 +188,8 @@ local function show_help()
   emit(H.title(NAME .. " (alias: " .. SHORT .. ")"))
   emit(H.section("Commands"))
   emit(H.line(NAME, "show this help"))
-  emit(H.line(SHORT .. " on | off", "enable or disable the trigger"))
-  emit(H.line(SHORT .. " debug on | off", "enable or disable debug messages"))
+  emit(H.line(SHORT .. " on|off", "enable or disable the trigger"))
+  emit(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
   emit(H.line(SHORT, "short alias for " .. NAME))
   emit(H.section("Usage"))
   emit(H.line("quest status", "shows and copies annwn URL"))

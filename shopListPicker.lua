@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/shopListPicker.lua
 -- Purpose: Turns a shop's or quest shop's item list into a searchable picker with identify and buy actions, for repeat purchases (thesis shops excluded).
--- Version: 1.13
--- Date: 2026-Nov-08
+-- Version: 1.14
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.13  2026-Nov-08  Quest shops ("quest list", cost in qp) are captured too; commands become "quest identify <n>" and
+--   1.14  2026-Dec-28  Header command rows now match help; standard command title.
+--   1.13  Quest shops ("quest list", cost in qp) are captured too; commands become "quest identify <n>" and
 --        "quest buy <n>" for them (the list type follows the cost currency, see KINDS).
 --   1.9-1.12  Action menu (Identify default, Buy, Back), persistent mode menu|buy|id (default id), "shop identify".
 --   1.0-1.8  New plugin (based on researchNotesPicker.lua v1.7, opposite trigger), persistent on/off and debug,
@@ -46,14 +47,13 @@ TODO:
 --   * Trigger, debug and mode settings persist in rune.store; defaults are trigger on, debug off, mode id.
 --   * Inspired by researchNotesPicker.lua (same picker flow, opposite trigger).
 --
--- Commands (type without "/"; "slp" is a short alias for "shopListPicker"):
---   Commands
---     shopListPicker        show this help
---     slp on|off            enable / disable the trigger
---     slp open              reopen the picker with the last shop list
---     slp mode menu|buy|id  what selecting an item does (menu, direct buy, direct identify)
---     slp debug on|off      enable / disable debug messages
---     slp                   short alias for shopListPicker
+-- Commands (type without "/"):
+--   shopListPicker        show this help
+--   slp on|off            enable or disable the trigger
+--   slp open              reopen the picker with the last shop list
+--   slp mode menu|buy|id  menu, direct buy or direct identify
+--   slp debug on|off      enable or disable debug messages
+--   slp                   short alias for shopListPicker
 --
 -- Tweaks (top of file):
 --   * DEBOUNCE   seconds of silence after the last shop row before opening the picker
@@ -67,7 +67,7 @@ local LOAD_STARTED = os.clock()
 local NAME = "shopListPicker"
 local SHORT = "slp"
 
-local VERSION = "1.13" -- Keep in sync with the Version line in the header.
+local VERSION = "1.14" -- Keep in sync with the Version line in the header.
 
 local DEBOUNCE = 0.4
 local THESIS = "A thesis pertaining to"
@@ -263,10 +263,10 @@ local function show_help()
   rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   rune.echo(H.section("Commands"))
   rune.echo(H.line(NAME, "show this help"))
-  rune.echo(H.line(SHORT .. " on|off", "enable / disable the trigger"))
+  rune.echo(H.line(SHORT .. " on|off", "enable or disable the trigger"))
   rune.echo(H.line(SHORT .. " open", "reopen the picker with the last shop list"))
   rune.echo(H.line(SHORT .. " mode menu|buy|id", "menu, direct buy or direct identify"))
-  rune.echo(H.line(SHORT .. " debug on|off", "enable / disable debug messages"))
+  rune.echo(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
   rune.echo(H.foot(string.format("v%s  enabled=%s mode=%s debug=%s  list=%s items=%d  load=%dms",
     VERSION, tostring(c.enabled), c.mode, tostring(c.debug), kind, #items, LOAD_MS)))

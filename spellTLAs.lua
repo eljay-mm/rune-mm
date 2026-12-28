@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/spellTLAs.lua
 -- Purpose: General spell Three Letter Aliases, optionally targettable.
--- Version: 3.11
+-- Version: 3.12
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   3.11  2026-Dec-28  Header command list matches the help screen.
+--   3.12  2026-Dec-28  Helpstyle and settings load on first use; regex aliases have stable names.
+--   3.11  Header command list matches the help screen.
 --   3.10  Removed bbm and cen; added cbm; exact handlers take args.
 --   3.9  Match longer spell aliases before shorter prefixes.
 --   3.8  Standard pass: NAME/SHORT constants, help footer, load-time reporting, and cyan loader prefix.
@@ -65,7 +66,7 @@ local LOAD_STARTED = os.clock()
 local NAME  = "spellTLAs"
 local SHORT = "spell"
 
-local VERSION = "3.11"
+local VERSION = "3.12"
 local MAX_TARGET = 60
 
 local casts    = {}   -- key -> spell name (cXX, ill, ...)
@@ -96,10 +97,23 @@ local function save_flag(key, value)
   pcall(function() rune.store.set(key, value and "on" or "off") end)
 end
 
-local ENABLED = load_flag(NAME .. ".enabled", true)
-local DEBUG   = load_flag(NAME .. ".debug", false)
+local ENABLED = true
+local DEBUG   = false
+local settings_loaded = false
+
+local function load_settings()
+  ENABLED = load_flag(NAME .. ".enabled", true)
+  DEBUG   = load_flag(NAME .. ".debug", false)
+end
+
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  load_settings()
+end
 
 local function dbg(msg)
+  ensure_settings()
   if DEBUG then say("debug: " .. msg) end
 end
 
@@ -315,12 +329,14 @@ local function off_notice()
 end
 
 rune.alias.regex("^(" .. key_pattern(casts) .. ")(?:[ ]+(.+))?$", function(match)
+  ensure_settings()
   if not ENABLED then off_notice() return end
   local spell = casts[match[1]]
   if spell then send_cast(spell, match[2]) end
-end)
+end, { name = NAME .. "-cast" })
 
 rune.alias.regex("^(" .. key_pattern(clears) .. ")$", function(match)
+  ensure_settings()
   if not ENABLED then off_notice() return end
 
   local spell = clears[match[1]]
@@ -329,9 +345,16 @@ rune.alias.regex("^(" .. key_pattern(clears) .. ")$", function(match)
     dbg("send: " .. command)
     rune.send(command)
   end
-end)
+end, { name = NAME .. "-clear" })
 
-local H = require("helpstyle")
+local H
+
+local function ensure_helpstyle()
+  if H == nil then
+    local ok, module = pcall(require, "helpstyle")
+    H = (ok and type(module) == "table") and module or false
+  end
+end
 
 local function emit(row)
   rune.echo(row)
@@ -345,6 +368,12 @@ local function status_row()
 end
 
 local function show_help()
+  ensure_helpstyle()
+  ensure_settings()
+  if not H then
+    emit(NAME .. "  (alias: " .. SHORT .. ")  - helpstyle unavailable")
+    return
+  end
   emit(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   emit(H.section("Commands"))
   emit(H.line(NAME, "show this help"))
@@ -405,6 +434,7 @@ local function set_flag(which, argument)
 end
 
 local function handle(line)
+  ensure_settings()
   local argument = (line or ""):match("^%s*(.-)%s*$")
   local command, rest = argument:match("^(%S*)%s*(.-)$")
   command = (command or ""):lower()
@@ -431,7 +461,7 @@ end)
 
 rune.alias.regex("^(" .. NAME .. "|" .. SHORT .. ")[ ]+(.+)$", function(match)
   handle(match[2])
-end)
+end, { name = NAME .. "-cmd" })
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 

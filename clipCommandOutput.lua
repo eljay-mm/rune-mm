@@ -416,13 +416,15 @@ h_output = rune.hooks.on("output", function(line)
     end
 
     add_line(clean_line(raw))
-end, { name = "clip_output", priority = 10 }):disable()
+end, { name = "clip_output", priority = 10 })
+h_output:disable()
 
 h_prompt = rune.hooks.on("prompt", function(_, confirmed)
     if confirmed and state.capturing then
         finish("prompt")
     end
-end, { name = "clip_prompt", priority = 10 }):disable()
+end, { name = "clip_prompt", priority = 10 })
+h_prompt:disable()
 
 local function need_enabled()
     if CONFIG.ENABLED then

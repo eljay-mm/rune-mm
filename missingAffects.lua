@@ -16,15 +16,15 @@
 
 -- Filename: eljayPlugins/missingAffects.lua
 -- Purpose: Compare listed affects with a wanted-affects list and report missing affects.
--- Version: 1.22
--- Date: 2026-Oct-25
+-- Version: 1.23
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.22  2026-Oct-25  Under 16000 bytes (tables from strings, similar-affect groups and old-key
---        adoption removed); saves are read back and failures reported; edits made
+--   1.23  2026-Dec-28  Regex alias and trigger now have stable names.
+--   1.22  Under 16000 bytes; saves are read back and failures reported; edits made
 --        before the name arrives are saved under it; help uses the short alias.
 --   1.15-1.21 charname.lua keys, class spell|bard, plan skills, safe list saves.
 --
@@ -45,10 +45,19 @@ TODO:
 --     the stored list, change it, save it, then refresh the in-memory copy.
 --   * Loads fast: one regex alias, one trigger; helpstyle and settings load on first use.
 --
--- Commands (short alias ma; mac [all] = cast [all]):
---   ma [help] | on|off | debug on|off | class spell|bard
---   ma want <a>, <b> | add|remove <name> | list | clear | lines
---   ma charname | cast [all]
+-- Commands (type without "/"):
+--   missingAffects             show this help
+--   ma on|off                  enable or disable the trigger
+--   ma debug on|off            toggle debug output
+--   ma class spell|bard         cast spells or play songs
+--   ma want <a>, <b>           replace the wanted list
+--   ma add|remove <name>       edit the wanted list
+--   ma list|clear              show or clear the wanted list
+--   ma lines                   show the last captured listing
+--   ma charname                refresh name, show stored data
+--   ma cast [all]              cast missing (or all wanted)
+--   mac [all]                  same as ma cast [all]
+--   ma                         short alias for missingAffects
 
 local LOAD_START = os.clock()
 
@@ -56,7 +65,7 @@ local LOAD_START = os.clock()
 local NAME = "missingAffects"
 local SHORT = "ma"
 local CAST_SHORT = "mac"
-local VERSION = "1.22"
+local VERSION = "1.23"
 
 local KEY_WANTED, KEY_ENABLED = "missingAffects.wanted", "missingAffects.enabled"
 local KEY_DEBUG, KEY_CLASS = "missingAffects.debug", "missingAffects.class"
@@ -298,6 +307,7 @@ local function help_summary()
     .. " wanted=" .. #wanted .. " char=" .. (charname() or "unknown")
     .. " load=" .. (load_ms or 0) .. "ms"
   local rows = {
+    { NAME, "show this help" },
     { SHORT .. " on|off", "enable or disable the trigger" },
     { SHORT .. " debug on|off", "toggle debug output" },
     { SHORT .. " class spell|bard", "cast spells or play songs" },
@@ -406,13 +416,13 @@ rune.trigger.regex("^\\s*(?:([Yy]ou are affected by the following:?)|(Spell|Affe
   elseif m[3] and m[3] ~= "" then
     record_affect(m[3])
   end
-end)
+end, { name = NAME .. "-trigger" })
 
 rune.alias.regex("^(" .. NAME .. "|" .. SHORT .. "|" .. CAST_SHORT .. ")(?:[ ]+(.+))?$", function(m)
   ensure_settings(true) -- re-check the character name before any command
   local rest = trim((m and m[2]) or "")
   handle_command(((m and m[1]) == CAST_SHORT) and ("cast " .. rest) or rest)
-end)
+end, { name = NAME .. "-cmd" })
 
 -- Reload settings as soon as charname.lua reports a new name; the checks above are
 -- a backstop. After a /reload the name may be lost, so ask the game for it.

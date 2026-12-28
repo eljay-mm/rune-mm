@@ -16,16 +16,18 @@
 
 -- Filename: eljayPlugins/gotoAliases.lua
 -- Purpose: Aliases to run to gates, quest masters, banks, post offices and other places in the town you are in.
--- Version: 1.12
--- Date: 2026-Oct-26
+-- Version: 1.13
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.12  2026-Oct-26  Standard pass: one regex alias instead of two exact ones, settings read on first use,
---        SHORT help rows, compact code (under 16,000 bytes).
---   1.11 Exact aliases, persistent debug state, aligned help.
+--   1.13  2026-Dec-28  Header rows now match the help screen, with the short alias
+--        row last; the command regex alias has a stable name; help debug wording
+--        follows the template.
+--   1.12  Use one regex alias, read settings on first use, show short help rows, and keep code under 16,000 bytes.
+--   1.11  Use exact aliases, save debug state, and align help.
 --
 -- How it works:
 --   * Inspired by the MUSHclient plugin by Oona.
@@ -39,24 +41,25 @@ TODO:
 --   * Town data and settings load on first use; settings are saved in rune.store.
 --   * The help footer shows the load time.
 --
--- Commands (type without "/"; "goto" is a short alias for "gotoAliases"):
---   gotoAliases | goto               show this help
---   goto list                        show what you can goto from here
---   goto where                       show detected room, zone and town
---   goto north|east|south|west|gate  run to that exit of the current town
---   goto qm|rep|post|bank            quest master, tourist rep, post, bank
+-- Commands (type without "/"):
+--   gotoAliases                      show this help
+--   goto list                        what you can goto here
+--   goto where                       show room, zone and town
+--   goto north|east|south|west|gate  run to that town exit
+--   goto qm|rep|post|bank            quest master, rep, post, bank
 --   goto reagents|lockers            reagent shop, lockers
---   goto crystal                     crystal quest office in Rune
---   goto pursuer|cancel              run to the Orc Pursuer / stop after this leg
---   goto on|off                      enable or disable the plugin
---   goto debug [on|off]              toggle debug messages (default off)
+--   goto crystal                     crystal quest office, Rune
+--   goto pursuer|cancel              Orc Pursuer run / stop
+--   goto on|off                      enable or disable this plugin
+--   goto debug [on|off]              enable or disable debug messages
+--   goto                             short alias for gotoAliases
 
 local LOAD_STARTED = os.clock()
 
 -- Command names: full command and short alias.
 local NAME = "gotoAliases"
 local SHORT = "goto"
-local VERSION = "1.12"
+local VERSION = "1.13"
 local STORE_KEY = "gotoAliases.settings"
 local PATTERN = "^(goto(?:Aliases)?(?:\\s+.*)?)$"  -- captures the whole typed line
 
@@ -288,7 +291,7 @@ local function help()
     { SHORT .. " crystal", "crystal quest office, Rune" },
     { SHORT .. " pursuer|cancel", "Orc Pursuer run / stop" },
     { SHORT .. " on|off", "enable or disable this plugin" },
-    { SHORT .. " debug [on|off]", "toggle debug messages" },
+    { SHORT .. " debug [on|off]", "enable or disable debug messages" },
     { SHORT, "short alias for " .. NAME },
   }
 
@@ -383,7 +386,7 @@ rune.gmcp.on("Room.Info", function(data)
   if pursuing then pursuer_step(false) end
 end, { name = NAME })
 
-local ok, err = pcall(rune.alias.regex, PATTERN, handle)
+local ok, err = pcall(rune.alias.regex, PATTERN, handle, { name = NAME .. "-cmd" })
 if not ok then say(paint("red", "could not register alias: " .. tostring(err))) end
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)

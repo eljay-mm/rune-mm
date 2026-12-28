@@ -64,7 +64,7 @@ class CheckHeadersTests(unittest.TestCase):
     def test_bad_header_order(self):
         self.edit(
             "annwnQuestSearch.lua",
-            "-- Version: 2.10\n-- Date: 2026-Dec-28\n",
+            "-- Version: 2.11\n-- Date: 2026-Dec-28\n",
             "-- Date: 2026-Dec-28\n-- Version: 2.10\n",
         )
         self.assert_fails("expected '-- Version: ...'")
@@ -72,7 +72,7 @@ class CheckHeadersTests(unittest.TestCase):
     def test_wrong_changelog_date(self):
         self.edit(
             "annwnQuestSearch.lua",
-            "--   2.10  2026-Dec-28  The Usage",
+            "--   2.11  2026-Dec-28  Header command",
             "--   2.10  2026-Dec-24  The header",
         )
         self.assert_fails(

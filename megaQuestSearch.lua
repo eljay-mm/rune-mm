@@ -16,14 +16,16 @@
 
 -- Filename: eljayPlugins/megaQuestSearch.lua
 -- Purpose: Looks up the quest you are reading about on the Megaleios wiki by Quest ID
--- Version: 1.0
--- Date: 2026-Oct-22
+-- Version: 1.1
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.0  2026-Oct-22  Initial release; builds the Megaleios wiki search URL from the
+--   1.1  2026-Dec-28  Header command rows now match help; helpstyle and settings
+--        load on first use.
+--   1.0  Initial release; builds the Megaleios wiki search URL from the
 --        Quest ID in the quest status line.
 --
 -- How it works:
@@ -43,10 +45,14 @@ TODO:
 --   * Safety: the Quest ID is restricted to digits before URL generation,
 --     and control characters are stripped before echo.
 --
--- Commands (mqs works in place of megaQuestSearch):
+-- Commands (type without "/"):
 --   megaQuestSearch               show this help
 --   megaQuestSearch on|off        enable or disable the trigger
 --   megaQuestSearch debug on|off  enable or disable debug messages
+--   mqs                           short alias for megaQuestSearch
+--   Usage:
+--     quest status                copies the wiki search URL using the Quest ID
+--     Ctrl+Shift+click            open the link or URL in the browser (Ghostty)
 --
 -- Tweaks (top of file):
 --   * MAX_ID_LENGTH  Maximum Quest ID length used for URL generation
@@ -54,7 +60,7 @@ TODO:
 local LOAD_STARTED = os.clock()
 local LOAD_MS
 
-local VERSION       = "1.0"
+local VERSION       = "1.1"
 -- Command names: full command and short alias.
 local NAME          = "megaQuestSearch"
 local SHORT         = "mqs"
@@ -68,8 +74,16 @@ local ANSI_RESET = "\27[0m"
 
 local enabled       = true
 local debug_enabled = false
+local settings_loaded = false
 
-local H = require("helpstyle")
+local H
+
+local function ensure_helpstyle()
+  if H == nil then
+    local ok, module = pcall(require, "helpstyle")
+    H = ok and type(module) == "table" and module or false
+  end
+end
 
 local function paint(message)
   local prefix
@@ -77,11 +91,6 @@ local function paint(message)
 
   if type(style) == "table" and type(style.cyan) == "function" then
     local ok, text = pcall(style.cyan, "[" .. NAME .. "] ")
-    if ok and type(text) == "string" then
-      prefix = text
-    end
-  elseif type(style) == "function" then
-    local ok, text = pcall(style, "cyan", "[" .. NAME .. "] ")
     if ok and type(text) == "string" then
       prefix = text
     end
@@ -121,6 +130,12 @@ local function load_settings()
   end
 end
 
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  load_settings()
+end
+
 local function save_settings()
   if not (rune.store and type(rune.store.get) == "function"
       and type(rune.store.set) == "function") then
@@ -154,6 +169,12 @@ local function emit(text)
 end
 
 local function show_help()
+  ensure_helpstyle()
+  ensure_settings()
+  if not H then
+    emit("Megaleios quest search  (alias: " .. SHORT .. ")  - helpstyle unavailable")
+    return
+  end
   emit(H.title("Megaleios quest search  (alias: " .. SHORT .. ")"))
   emit(H.section("Commands"))
   emit(H.line(NAME, "show this help"))
@@ -173,6 +194,7 @@ local function show_help()
 end
 
 local function mega_command(args, ctx)
+  ensure_settings()
   local text = tostring(args or ""):lower():match("^%s*(.-)%s*$")
   local command, value = text:match("^(%S+)%s*(.-)$")
 
@@ -202,6 +224,7 @@ local function mega_command(args, ctx)
 end
 
 local function mega_quest_search(matches, ctx)
+  ensure_settings()
   if not enabled then
     dbg("trigger ignored because the plugin is off")
     return
@@ -241,8 +264,6 @@ rune.trigger.regex(
   mega_quest_search,
   { name = "mega-quest-search" }
 )
-
-load_settings()
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 say("v" .. VERSION .. " loaded (" .. NAME .. " or " .. SHORT .. " for help)")

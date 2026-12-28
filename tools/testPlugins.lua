@@ -39,6 +39,18 @@ local function deep_copy(v)
   return t
 end
 
+local function deep_equal(a, b)
+  if type(a) ~= type(b) then return false end
+  if type(a) ~= "table" then return a == b end
+  for k, v in pairs(a) do
+    if not deep_equal(v, b[k]) then return false end
+  end
+  for k in pairs(b) do
+    if a[k] == nil then return false end
+  end
+  return true
+end
+
 -- Each test gets a fresh stub environment, so plugins cannot affect each other.
 local current -- stub modules read the current environment
 
@@ -332,6 +344,11 @@ local function run_exact_handler(env, cmd, args)
   if not handler then
     return false, "alias '" .. tostring(cmd) .. "' is not registered"
   end
+  -- Some plugins register an alias as a redirect string ("jms" -> "jmcSolver solve").
+  if type(handler) == "string" then
+    local redirect_cmd, redirect_args = handler:match("^(%S+)%s*(.*)$")
+    return run_handler(env, redirect_cmd, (redirect_args or "") .. (args ~= "" and (" " .. args) or ""))
+  end
   local before = #env.echo
   local ok, err = pcall(handler, args or "", {})
   if not ok then
@@ -505,15 +522,25 @@ for _, file in ipairs(files) do
         end
 
         if name then
+          local help_before = #env.echo
           local hok, hres = run_handler(env, name, "")
           check(hok, file .. " (" .. mode .. "): " .. tostring(hres))
           check(hok and hres > 0, file .. " (" .. mode .. "): bare '" .. name .. "' printed no help")
+          for i = help_before + 1, #env.echo - 1 do
+            check(#env.echo[i] <= 76,
+              file .. " (" .. mode .. "): help line longer than 76 chars: " .. env.echo[i])
+          end
         end
 
         if short then
+          local help_before = #env.echo
           local hok, hres = run_handler(env, short, "")
           check(hok, file .. " (" .. mode .. "): " .. tostring(hres))
           check(hok and hres > 0, file .. " (" .. mode .. "): bare '" .. short .. "' printed no help")
+          for i = help_before + 1, #env.echo - 1 do
+            check(#env.echo[i] <= 76,
+              file .. " (" .. mode .. "): help line longer than 76 chars: " .. env.echo[i])
+          end
         end
 
         if charname and short then
@@ -530,6 +557,66 @@ for _, file in ipairs(files) do
           check(tok, file .. ": '" .. short .. " debug off' failed: " .. tostring(tres))
           check(env.store_writes > writes_before,
             file .. ": on/off and debug toggles saved nothing to rune.store")
+        end
+
+        if charname then
+          -- Command parsing: every registered alias must accept empty and
+          -- sample arguments without raising an error.
+          for cmd, handler in pairs(env.exact) do
+            if type(handler) ~= "string" then
+              local ok1, err1 = pcall(handler, "", {})
+              check(ok1, file .. ": exact alias '" .. cmd .. "' raised on empty args: " .. tostring(err1))
+              local ok2, err2 = pcall(handler, "test", {})
+              check(ok2, file .. ": exact alias '" .. cmd .. "' raised on 'test' args: " .. tostring(err2))
+            end
+          end
+          for _, entry in ipairs(env.regex) do
+            if not entry.trigger then
+              local okr, errr = pcall(entry.handler, { "test", "" }, { line = "test" })
+              check(okr, file .. ": regex alias raised on sample args: "
+                .. tostring(entry.pattern) .. ": " .. tostring(errr))
+            end
+          end
+
+          -- Settings persistence: reload with the same store and confirm the
+          -- saved enabled/debug values survive and the plugin still loads.
+          local saved_store = deep_copy(env.store)
+          local hcmd = name or short
+          local footer_before
+          if hcmd then
+            rune = env.rune
+            run_handler(env, hcmd, "")
+            footer_before = env.echo[#env.echo]
+          end
+          local env2 = new_env(charname)
+          env2.store = deep_copy(saved_store)
+          local rok, rerr = pcall(load_plugin, env2, modname)
+          -- Simulate charname.lua reporting the name, as on first load.
+          if rok then
+            for _, cb in ipairs(env2.charname_callbacks or {}) do
+              pcall(cb, nil, charname)
+            end
+          end
+          current = env
+          rune = env.rune
+          check(rok, file .. ": reload with saved store raised: " .. tostring(rerr))
+          if rok then
+            check(deep_equal(env2.store, saved_store),
+              file .. ": store changed on reload with saved settings")
+            if hcmd then
+              rune = env2.rune
+              local hok, hres = run_handler(env2, hcmd, "")
+              rune = env.rune
+              check(hok, file .. ": help after reload failed: " .. tostring(hres))
+              local footer_after = env2.echo[#env2.echo]
+              local eb, db = (footer_before or ""):match("enabled=(%S+)"), (footer_before or ""):match("debug=(%S+)")
+              local ea, da = (footer_after or ""):match("enabled=(%S+)"), (footer_after or ""):match("debug=(%S+)")
+              if eb or db then
+                check(eb == ea, file .. ": restored enabled mismatch after reload")
+                check(db == da, file .. ": restored debug mismatch after reload (" .. tostring(db) .. " vs " .. tostring(da) .. ")")
+              end
+            end
+          end
         end
 
         if charname then

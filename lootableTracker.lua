@@ -16,14 +16,16 @@
 
 -- Filename: eljayPlugins/lootableTracker.lua
 -- Purpose: Track lootable reset times and show when items are ready again.
--- Version: 1.2
--- Date: 2026-Nov-07
+-- Version: 1.3
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - Verify Rune GMCP and game-command API names against the installed client.
 ]]
 -- Changelog:
---   1.2  2026-Nov-07  Removed "list -i"; list always shows indexes.
+--   1.3  2026-Dec-28  Header command rows now match help; regex and contains
+--        triggers have stable names.
+--   1.2  Removed "list -i"; list always shows indexes.
 --   1.1  Brought to standard: loader line, one regex alias, fresh-store
 --        saves, lazy helpstyle, GMCP Room.Info handler, parse fixes.
 --   1.0  First version, inspired by the MUSHclient lootable tracker plugin.
@@ -35,9 +37,7 @@ TODO:
 --   * Stores tracked lootables per character using charname.lua.
 --
 -- Commands (type without "/"):
---   lootableTracker  (alias: loot)
---   Commands
---     lootableTracker      show this help
+--   lootableTracker      show this help
 --     loot on|off          enable / disable tracking triggers
 --     loot debug on|off    enable / disable debug messages
 --     loot list            show tracked lootables (with indexes)
@@ -60,7 +60,7 @@ local LOAD_STARTED = os.clock()
 local NAME  = "lootableTracker"
 local SHORT = "loot"
 
-local VERSION = "1.2"
+local VERSION = "1.3"
 local DEFAULT_OFFSET = 1
 
 local charname = require("charname")
@@ -178,6 +178,10 @@ end
 local function load_settings()
   local name = charname.get()
   if not name or name == "" then
+    lootables = copy_defaults()
+    offset = DEFAULT_OFFSET
+    enabled = true
+    debug_on = false
     return
   end
 
@@ -528,7 +532,7 @@ local function on_loot_message(line)
     .. " z:" .. room.zone .. " r:" .. room.name .. " rn:" .. room.number)
 end
 
-load_settings()
+if charname.get() then load_settings() end
 
 -- One regex alias covers both the full command and the short alias.
 rune.alias.regex("^(?:" .. NAME .. "|" .. SHORT .. ")(?:\\s+(.*))?$",
@@ -543,16 +547,16 @@ rune.alias.regex("^(?:" .. NAME .. "|" .. SHORT .. ")(?:\\s+(.*))?$",
     args = args:gsub("^%s*" .. NAME .. "%f[%s%z]", "")
       :gsub("^%s*" .. SHORT .. "%f[%s%z]", "")
     handle_command(args)
-  end)
+  end, { name = NAME .. "-cmd" })
 
 -- Use Rune's contains triggers; pass the cleaned incoming line to handlers.
 rune.trigger.contains("You can loot this again at", function(matches, ctx)
   on_reset_time(ctx.line:clean())
-end)
+end, { name = NAME .. "-reset" })
 
 rune.trigger.contains("You gently pry ", function(matches, ctx)
   on_loot_message(ctx.line:clean())
-end)
+end, { name = NAME .. "-loot" })
 
 -- Track the current room from GMCP Room.Info (get() is only a fallback).
 if rune.gmcp and rune.gmcp.on then

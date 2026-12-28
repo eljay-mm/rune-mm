@@ -16,15 +16,17 @@
 
 -- Filename: eljayPlugins/herbAliases.lua
 -- Purpose: Provides short aliases for Herbalism mixing, throwing and eating.
--- Version: 1.14
--- Date: 2026-Oct-26
+-- Version: 1.15
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - Confirm the configured h* actions and mixture names in game.
 ]]
 -- Changelog:
---   1.14  2026-Oct-26  Add case-insensitive literal substring filtering to list.
---   1.13 Align command documentation and help output with project conventions.
+--   1.15  2026-Dec-28  Header and help rows now match the template; saved settings
+--        load on first use; helpstyle waits for first use.
+--   1.14  Add case-insensitive literal substring filtering to list.
+--   1.13  Align command documentation and help output with project conventions.
 --   1.12 Remove the "mix" prefix from the list display and fit list rows within 74 characters.
 --   1.11 Strip the leading "a " and trailing " herbal mixture" from mixture names in the list.
 --   1.10 Add h* aliases and mixture names to the common-mix list.
@@ -48,12 +50,13 @@ TODO:
 --   * Selecting an item in the picker sends its mix command and reopens the picker.
 --   * Press Esc to close the picker.
 --
--- Commands (type without "/"; "herb" is a short alias for "herbAliases"):
+-- Commands (type without "/"):
 --   herbAliases             show this help
 --   herbAliases list [text] list common mixes; optionally filter by literal text
 --   herbAliases pick        open the searchable mix picker
---   herbAliases on|off      enable / disable the aliases
---   herbAliases debug       toggle debug messages
+--   herbAliases on|off      enable or disable the aliases
+--   herbAliases debug       enable or disable debug messages
+--   herb                    short alias for herbAliases
 --
 -- Tweaks:
 --   * mixAliases  entries shown by list and pick.
@@ -64,7 +67,7 @@ local LOAD_STARTED = os.clock()
 -- Command names: full command and short alias.
 local NAME = "herbAliases"
 local SHORT = "herb"
-local VERSION = "1.14"
+local VERSION = "1.15"
 local BINDING_COUNT = 38
 
 local STORE_ENABLED = "eljayPlugins." .. NAME .. ".enabled"
@@ -78,10 +81,22 @@ local function storedBool(key, default)
   return default
 end
 
-local enabled = storedBool(STORE_ENABLED, true)
-local debugEnabled = storedBool(STORE_DEBUG, false)
+local enabled = true
+local debugEnabled = false
+local settings_loaded = false
 
-local H = require("helpstyle")
+local H
+
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  enabled = storedBool(STORE_ENABLED, true)
+  debugEnabled = storedBool(STORE_DEBUG, false)
+end
+
+local function ensure_helpstyle()
+  if not H then H = require("helpstyle") end
+end
 
 local mixAliases = {
   { alias = "maw",  spell = "Awaken",                power = "5-10" },
@@ -127,6 +142,10 @@ local useAliases = {
   { alias = "hbl",  mixAlias = "mbl",  verb = "throw", mixture = "a temporarily charred herbal mixture" },
 }
 
+local mix_by_alias, use_by_alias = {}, {}
+for _, item in ipairs(mixAliases) do mix_by_alias[item.alias] = item end
+for _, item in ipairs(useAliases) do use_by_alias[item.alias] = item end
+
 local LOAD_MS
 
 local function onoff(value)
@@ -141,15 +160,18 @@ end
 local function saveState()
   pcall(rune.store.set, STORE_ENABLED, enabled)
   pcall(rune.store.set, STORE_DEBUG, debugEnabled)
+  settings_loaded = true
 end
 
 local function debug(message)
+  ensure_settings()
   if debugEnabled then
     say("debug: " .. message)
   end
 end
 
 local function send(command)
+  ensure_settings()
   if not enabled then
     debug("ignored while disabled: " .. command)
     return
@@ -158,13 +180,15 @@ local function send(command)
 end
 
 local function showHelp()
+  ensure_helpstyle()
+  ensure_settings()
   rune.echo(H.title(NAME .. " (alias: " .. SHORT .. ")"))
   rune.echo(H.section("Commands"))
   rune.echo(H.line(NAME, "show this help"))
-  rune.echo(H.line(SHORT .. " list [text]", "filter common mixes and power ranges"))
+  rune.echo(H.line(SHORT .. " list [text]", "list common mixes; optionally filter by literal text"))
   rune.echo(H.line(SHORT .. " pick", "open the searchable mix picker"))
-  rune.echo(H.line(SHORT .. " on|off", "enable / disable the aliases"))
-  rune.echo(H.line(SHORT .. " debug", "toggle debug messages"))
+  rune.echo(H.line(SHORT .. " on|off", "enable or disable the aliases"))
+  rune.echo(H.line(SHORT .. " debug", "enable or disable debug messages"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
   rune.echo(H.section("Use aliases"))
   rune.echo(H.line("haw / hclt / hdi", "use configured mixture"))
@@ -299,6 +323,7 @@ local function trim(value)
 end
 
 local function runCommand(args)
+  ensure_settings()
   local argument = trim(args)
   local subcommand, rest = argument:match("^(%S+)%s*(.-)$")
   subcommand = (subcommand or ""):lower()
@@ -333,67 +358,57 @@ local function runCommand(args)
   end
 end
 
-local function registerCommandAlias(name)
-  rune.alias.exact(name, function(args, ctx)
-    runCommand(args)
-  end)
-end
+rune.alias.exact(NAME, function(args, ctx)
+  runCommand(args)
+end)
 
-local function registerMixAlias(item)
-  rune.alias.exact(item.alias, function(args, ctx)
-    local quantity = trim(args)
-    if quantity ~= "" then
-      local amount = tonumber(quantity)
-      if not quantity:match("^%d+$") or not amount or amount <= 0 then
+rune.alias.exact(SHORT, function(args, ctx)
+  runCommand(args)
+end)
+
+local mix_use_keys = {}
+for _, item in ipairs(mixAliases) do mix_use_keys[#mix_use_keys + 1] = item.alias end
+for _, item in ipairs(useAliases) do mix_use_keys[#mix_use_keys + 1] = item.alias end
+table.sort(mix_use_keys, function(a, b) return #a > #b end)
+
+rune.alias.regex("^(" .. table.concat(mix_use_keys, "|") .. ")(?:\\s+(.*))?$", function(matches)
+  local key = matches[1]
+  local args = trim(matches[2] or "")
+
+  local mix = mix_by_alias[key]
+  if mix then
+    if args ~= "" then
+      local amount = tonumber(args)
+      if not args:match("^%d+$") or not amount or amount <= 0 then
         say("Quantity must be a positive whole number.")
         return
       end
     end
-
-    local command = mixCommand(item)
-    if quantity ~= "" then
-      command = command .. " " .. quantity
-    end
+    local command = mixCommand(mix)
+    if args ~= "" then command = command .. " " .. args end
     send(command)
-  end)
-end
+    return
+  end
 
-local function registerUseAlias(item)
-  rune.alias.exact(item.alias, function(args, ctx)
-    if not item.verb or not item.mixture then
-      say(item.alias .. " is not configured yet; edit its entry in useAliases.")
+  local use = use_by_alias[key]
+  if use then
+    if not use.verb or not use.mixture then
+      say(key .. " is not configured yet; edit its entry in useAliases.")
       return
     end
-
-    if item.verb ~= "eat" and item.verb ~= "throw" then
-      say(item.alias .. " has an invalid verb; use 'eat' or 'throw'.")
+    if use.verb ~= "eat" and use.verb ~= "throw" then
+      say(key .. " has an invalid verb; use 'eat' or 'throw'.")
       return
     end
-
-    local target = trim(args)
-    if target ~= "" and not target:match("^[%w _%-]+$") then
+    if args ~= "" and not args:match("^[%w _%-]+$") then
       say("Target may contain only letters, numbers, spaces, underscores and hyphens.")
       return
     end
-
-    local command = item.verb .. " '" .. item.mixture .. "'"
-    if target ~= "" then
-      command = command .. " " .. target
-    end
+    local command = use.verb .. " '" .. use.mixture .. "'"
+    if args ~= "" then command = command .. " " .. args end
     send(command)
-  end)
-end
-
-registerCommandAlias(NAME)
-registerCommandAlias(SHORT)
-
-for _, item in ipairs(mixAliases) do
-  registerMixAlias(item)
-end
-
-for _, item in ipairs(useAliases) do
-  registerUseAlias(item)
-end
+  end
+end, { name = NAME .. "-mix-use" })
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 

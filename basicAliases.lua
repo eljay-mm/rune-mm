@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/basicAliases.lua
 -- Purpose: Provides shared aliases and automatic responses for all characters
--- Version: 2.21
+-- Version: 2.22
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.21  2026-Dec-28  Header matches the help rows and help text follows the repo
+--   2.22  2026-Dec-28  Header command title standardised.
+--   2.21  Header matches the help rows and help text follows the repo
 --        template; saved trigger settings now load on first use through one
 --        shared ensure step.
 --   2.20  Removed cwo (word of recall); spellTLAs owns that alias.
@@ -51,7 +52,7 @@ TODO:
 --   * Commands are typed without a / prefix. basicAliases is the full command
 --     and basic is the short alias; typing either alone shows help.
 --
--- Commands (type without "/"; "basic" is a short alias for "basicAliases"):
+-- Commands (type without "/"):
 --   basicAliases          show this help
 --   basic on|off          enable or disable triggers
 --   basic debug on|off    enable or disable debug messages
@@ -67,7 +68,7 @@ local LOAD_STARTED = os.clock()
 local NAME = "basicAliases"
 local SHORT = "basic"
 
-local VERSION = "2.21"
+local VERSION = "2.22"
 local GROUP = NAME
 local SETTINGS_KEY = "basicAliases.settings"
 local debugOn = false

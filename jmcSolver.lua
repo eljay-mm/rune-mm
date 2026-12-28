@@ -15,15 +15,16 @@
 -- along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 -- Filename: eljayPlugins/jmcSolver.lua
--- Purpose: Joint Magical Consortium (JMC) projectile puzzle - standalone solver (no website, no network).
--- Version: 1.20
+-- Purpose: Solves the Joint Magical Consortium mirror puzzle locally and lists every solution.
+-- Version: 1.21
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.20  2026-Dec-28  The command word passes its arguments to subcommands.
+--   1.21  2026-Dec-28  Header and purpose now match the README; command title is standard.
+--   1.20  The command word passes its arguments to subcommands.
 --   1.19  Sweep follows the real wording ("You take 2 of an angled mirror rotated ..."), and forgets the grid square when you leave the grid.
 --   1.18 `sweep on|off`: takes everything (cfg.sweepcmd) whenever a mirror lies on the ground, for a full restart.
 --   1.17 Solutions are listed by the fewest rows to walk (from A-1, sweeping upwards), then mirror count; a wider candidate pool is searched so the simplest walks are found.
@@ -68,7 +69,7 @@ TODO:
 --   * `jmc on|off` turns the capture trigger on or off (default on, remembered in rune.store); `jmc debug on|off`
 --     toggles debug messages (default off); `jmc` alone shows the command summary with version, state and load time.
 --
--- Commands (jmc is the short alias for jmcSolver):
+-- Commands (type without "/"):
 --   Run:
 --     jmc solve (jms)          look at console + inventory, then solve
 --     jmc last                 show the last result again
@@ -91,7 +92,7 @@ TODO:
 local T0 = os.clock()      -- load timer, reported in the help footer
 local LOAD_MS = 0
 
-local VERSION = "1.20"
+local VERSION = "1.21"
 
 -- Command names: full command and short alias.
 local NAME  = "jmcSolver"

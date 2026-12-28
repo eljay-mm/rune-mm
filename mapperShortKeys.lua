@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/mapperShortKeys.lua
 -- Purpose: Mapper shortcut aliases for common locations and the Iron Worm hand-in.
--- Version: 2.12
--- Date: 2026-Oct-26
+-- Version: 2.13
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - Confirm the configured room IDs and Iron Worm hand-in sequence in game.
 ]]
 -- Changelog:
---   2.12  2026-Oct-26  Add case-insensitive literal substring filtering to list.
+--   2.13  2026-Dec-28  Header command rows now match help; standard command title.
+--   2.12  Add case-insensitive literal substring filtering to list.
 --   2.11 Add available shortcut comments to the list output.
 --   2.10 Add a list command that displays registered aliases in cyan.
 --   2.9  Use exact bare-command aliases without the ignored name option.
@@ -49,15 +50,17 @@ TODO:
 --   * Commands are typed without a / prefix. mapperShortKeys and msk show help.
 --   * When shortcuts are off, mapper shortcuts say so and send nothing.
 --
--- Commands (type without "/"; "msk" is a short alias for "mapperShortKeys"):
---   mapperShortKeys / msk       show this help
+-- Commands (type without "/"):
+--   mapperShortKeys             show this help
 --   msk list [text]             list aliases; optionally filter by literal text
---   msk on|off                  enable / disable shortcut aliases
---   msk debug on|off            enable / disable debug messages
---   mapf/mapg/mapb/mapw <text>  mapper nearby / goto / bookmark / where
---   mapi                        mapper roominfo
---   wo <item>                   Iron Worm purchase and token hand-in
---   room aliases                mapper goto fixed rooms
+--   msk on|off                  enable or disable shortcut aliases
+--   msk debug on|off            enable or disable debug messages
+--   Shortcuts:
+--     mapf/mapg/mapb/mapw <text>  mapper commands
+--     mapi                        mapper roominfo
+--     wo <item>                   Iron Worm purchase and token hand-in
+--     room aliases                mapper goto fixed rooms (r0, r1, r2 ...)
+--   msk                         short alias for mapperShortKeys
 --
 -- Tweaks:
 --   * IRON_WORM   Room ID used by the Iron Worm shortcut
@@ -68,7 +71,7 @@ local SHORT = "msk"
 
 local LOAD_STARTED = os.clock()
 
-local VERSION      = "2.12"
+local VERSION      = "2.13"
 local SETTINGS_KEY = "mapperShortKeys.settings"
 local IRON_WORM    = 10636
 
@@ -86,11 +89,6 @@ local function cyan(text)
 
   if type(style) == "table" and type(style.cyan) == "function" then
     local ok, colored = pcall(style.cyan, text)
-    if ok and type(colored) == "string" then
-      return colored
-    end
-  elseif type(style) == "function" then
-    local ok, colored = pcall(style, "cyan", text)
     if ok and type(colored) == "string" then
       return colored
     end
@@ -345,8 +343,8 @@ local function show_help()
       emit(H.section("Commands"))
       emit(H.line(NAME, "show this help"))
       emit(H.line(SHORT .. " list [text]", "list aliases; optional literal text filter"))
-      emit(H.line(SHORT .. " on|off", "enable / disable shortcut aliases"))
-      emit(H.line(SHORT .. " debug on|off", "enable / disable debug messages"))
+      emit(H.line(SHORT .. " on|off", "enable or disable shortcut aliases"))
+      emit(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
       emit(H.section("Shortcuts"))
       emit(H.line("mapf/mapg/mapb/mapw <text>", "mapper commands"))
       emit(H.line("mapi", "mapper roominfo"))
@@ -363,8 +361,8 @@ local function show_help()
 
   rune.echo(NAME .. "  (alias: " .. SHORT .. ")")
   rune.echo(SHORT .. " list [text]           list aliases; optional literal text filter")
-  rune.echo(SHORT .. " on|off                 enable / disable shortcuts")
-  rune.echo(SHORT .. " debug on|off           enable / disable debug")
+  rune.echo(SHORT .. " on|off                 enable or disable shortcuts")
+  rune.echo(SHORT .. " debug on|off           enable or disable debug")
   rune.echo("mapf/mapg/mapb/mapw <text>  mapper commands")
   rune.echo("mapi                     mapper roominfo")
   rune.echo("wo <item>                Iron Worm hand-in")

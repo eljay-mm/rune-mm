@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/characterLog.lua
 -- Purpose: Per-character, per-day session logging via rune.log, named by charname.lua
--- Version: 2.18
+-- Version: 2.19
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.18  2026-Dec-28  Logs now go under <config>/eljayPlugins/logs/<character>/,
+--   2.19  2026-Dec-28  Header command title standardised.
+--   2.18  Logs now go under <config>/eljayPlugins/logs/<character>/,
 --        inside the repo and covered by its .gitignore.
 --   2.17  Header commands and Tweaks match the help screen; the name comes only from charname.lua; saved settings load on first use.
 --   2.16  Created the log folder private (0700 on POSIX) before rune.log.start, so Rune never creates it with default permissions.
@@ -56,7 +57,7 @@ TODO:
 --     rune.echo output are not logged; Rune's "log-echo" hook still
 --     writes your own input.
 --
--- Commands (short alias: charlog; bare command shows the summary):
+-- Commands (type without "/"):
 --   characterLog            show this help
 --   charlog on|off          enable or disable the plugin
 --   charlog start | stop    start or stop logging now
@@ -74,7 +75,7 @@ TODO:
 --   * TICK_SECONDS  timer interval for flush, resume and rollover
 
 local T0 = os.clock()
-local VERSION = "2.18"
+local VERSION = "2.19"
 
 -- Command names: full command and short alias.
 local NAME = "characterLog"

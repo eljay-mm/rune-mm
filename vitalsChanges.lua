@@ -16,14 +16,16 @@
 
 -- Filename: eljayPlugins/vitalsChanges.lua
 -- Purpose: Shows hp/sp/st losses and gains in the main window (GMCP-driven).
--- Version: 2.9
+-- Version: 2.10
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.9  2026-Dec-28  Removed the ignored name option from exact aliases.
+--   2.10  2026-Dec-28  Header command rows now match help; helpstyle and settings
+--        load on first use.
+--   2.9  Removed the ignored name option from exact aliases.
 --   2.8  Standardized command names, help, settings writes and header.
 --   2.7  Added persistent debug state, exact bare command aliases, help and
 --        load-time reporting.
@@ -36,13 +38,14 @@ TODO:
 --   * The first complete update establishes the baseline; disconnect resets it.
 --   * Saves output, colour and debug settings in rune.store.
 --
--- Commands (type without "/"; "vitals" is a short alias for "vitalsChanges"):
---   vitalsChanges                    show this help
---   vitalsChanges on|off             enable / disable change output
---   vitalsChanges colour on|off      enable / disable ANSI colours
---   vitalsChanges color on|off       alias for the colour command
---   vitalsChanges debug [on|off]     toggle / set raw GMCP debug output
---   vitalsChanges check              show current values and settings
+-- Commands (type without "/"):
+--   vitals                      show this help
+--   vitals on|off               enable or disable change output
+--   vitals colour on|off        enable or disable ANSI colours
+--   vitals color on|off         alias for colour on|off
+--   vitals debug [on|off]       toggle or set raw GMCP debug
+--   vitals check                show current values and settings
+--   vitals                      short alias for vitalsChanges
 --
 -- Tweaks (top of file):
 --   PACKAGES  GMCP packages checked for vitals
@@ -55,9 +58,16 @@ local LOAD_STARTED = os.clock()
 local NAME = "vitalsChanges"
 local SHORT = "vitals"
 
-local H = require("helpstyle")
+local H
 
-local VERSION = "2.9"
+local function ensure_helpstyle()
+  if not H then
+    local ok, module = pcall(require, "helpstyle")
+    H = (ok and type(module) == "table") and module or false
+  end
+end
+
+local VERSION = "2.10"
 local SETTINGS_KEY = "vitals.settings"
 
 local PACKAGES = { "Char.Vitals", "Char.Status", "Char.Stats", "Char.Info" }
@@ -71,7 +81,23 @@ local FIELDS = {
 local enabled = true
 local use_color = true
 local debug_enabled = false
+local settings_loaded = false
 local LOAD_MS = 0
+
+local function load_settings()
+  local ok, saved = pcall(rune.store.get, SETTINGS_KEY)
+  if ok and type(saved) == "table" then
+    if type(saved.enabled) == "boolean" then enabled = saved.enabled end
+    if type(saved.color) == "boolean" then use_color = saved.color end
+    if type(saved.debug) == "boolean" then debug_enabled = saved.debug end
+  end
+end
+
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  load_settings()
+end
 
 local cur = { hp = nil, sp = nil, st = nil }
 local seen_packages = {}
@@ -92,15 +118,6 @@ end
 local function dbg(text)
   if debug_enabled then
     say("debug: " .. tostring(text))
-  end
-end
-
-local function load_settings()
-  local ok, saved = pcall(rune.store.get, SETTINGS_KEY)
-  if ok and type(saved) == "table" then
-    if type(saved.enabled) == "boolean" then enabled = saved.enabled end
-    if type(saved.color) == "boolean" then use_color = saved.color end
-    if type(saved.debug) == "boolean" then debug_enabled = saved.debug end
   end
 end
 
@@ -198,13 +215,19 @@ local function status_line()
 end
 
 local function show_help()
+  ensure_helpstyle()
+  ensure_settings()
+  if not H then
+    rune.echo(NAME .. "  (alias: " .. SHORT .. ")  - helpstyle unavailable")
+    return
+  end
   rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   rune.echo(H.section("Commands"))
   rune.echo(H.line(SHORT, "show this help"))
-  rune.echo(H.line(SHORT .. " on|off", "enable / disable change output"))
-  rune.echo(H.line(SHORT .. " colour on|off", "enable / disable ANSI colours"))
+  rune.echo(H.line(SHORT .. " on|off", "enable or disable change output"))
+  rune.echo(H.line(SHORT .. " colour on|off", "enable or disable ANSI colours"))
   rune.echo(H.line(SHORT .. " color on|off", "alias for colour on|off"))
-  rune.echo(H.line(SHORT .. " debug [on|off]", "toggle / set raw GMCP debug"))
+  rune.echo(H.line(SHORT .. " debug [on|off]", "toggle or set raw GMCP debug"))
   rune.echo(H.line(SHORT .. " check", "show current values and settings"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
   rune.echo(H.foot(status_line()))
@@ -233,6 +256,7 @@ local function parse_toggle(word)
 end
 
 local function run_command_impl(arg_text)
+  ensure_settings()
   local words = {}
   for word in tostring(arg_text or ""):gmatch("%S+") do
     words[#words + 1] = word:lower()
@@ -269,8 +293,6 @@ local function run_command(arg_text)
   if not ok then say("error: " .. tostring(err)) end
 end
 
-load_settings()
-
 -- Bare commands are aliases; rune.command.add would create slash commands.
 rune.alias.exact(NAME, function(args, ctx)
   run_command(args)
@@ -290,5 +312,4 @@ end, { name = NAME .. "-disconnected" })
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)
 
-local style = rune.style
 say("v" .. VERSION .. " loaded (" .. NAME .. " or " .. SHORT .. " for help)")

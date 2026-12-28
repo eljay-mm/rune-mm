@@ -16,14 +16,16 @@
 
 -- Filename: eljayPlugins/myExamplePlugin.lua
 -- Purpose: Provide a baseline template for rune-mm plugins.
--- Version: 1.1
--- Date: 2026-Oct-26
+-- Version: 1.2
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - Replace the example setting and state with plugin-specific behavior.
 ]]
 -- Changelog:
---   1.1  2026-Oct-26  Corrected command handling, persistence, and load-time reporting.
+--   1.2  2026-Dec-28  Header and help rows now match the template; helpstyle loads
+--        on first use.
+--   1.1  Corrected command handling, persistence, and load-time reporting.
 --   1.0  Initial baseline template delivery.
 --
 -- How it works:
@@ -31,10 +33,11 @@ TODO:
 --   * Persists enabled and debug states per character with rune.store.
 --   * Demonstrates a minimal place to add plugin-specific behavior.
 --
--- Commands (type without "/"; "mep" is a short alias for "myExamplePlugin"):
---   myExamplePlugin            show this help
---   mep on|off                 enable / disable the plugin
---   mep debug on|off           enable / disable debug messages
+-- Commands (type without "/"):
+--   mep                        show this help
+--   mep on|off                 enable or disable the plugin
+--   mep debug on|off           enable or disable debug
+--   mep                        short alias for myExamplePlugin
 --
 -- Tweaks (top of file):
 --   * SAMPLE_TWEAK   example setting for plugin-specific behavior
@@ -49,9 +52,16 @@ local SAMPLE_TWEAK = "default_value"
 local NAME  = "myExamplePlugin"
 local SHORT = "mep"
 
-local VERSION = "1.1"
+local VERSION = "1.2"
 
-local H        = require("helpstyle")
+local H
+
+local function ensure_helpstyle()
+  if not H then
+    local ok, module = pcall(require, "helpstyle")
+    H = (ok and type(module) == "table") and module or false
+  end
+end
 local charname = require("charname")
 local style    = rune.style
 
@@ -105,11 +115,16 @@ local function load_for(name)
 end
 
 local function help()
+  ensure_helpstyle()
+  if not H then
+    rune.echo(NAME .. "  (alias: " .. SHORT .. ")  - helpstyle unavailable")
+    return
+  end
   rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   rune.echo(H.section("Commands"))
   rune.echo(H.line(SHORT, "show this help"))
-  rune.echo(H.line(SHORT .. " on|off", "enable / disable the plugin"))
-  rune.echo(H.line(SHORT .. " debug on|off", "enable / disable debug"))
+  rune.echo(H.line(SHORT .. " on|off", "enable or disable the plugin"))
+  rune.echo(H.line(SHORT .. " debug on|off", "enable or disable debug"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
   rune.echo(H.foot(string.format(
     "v%s  enabled=%s debug=%s bindings=2  load=%dms",

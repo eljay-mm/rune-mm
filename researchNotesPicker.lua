@@ -16,14 +16,16 @@
 
 -- Filename: eljayPlugins/researchNotesPicker.lua
 -- Purpose: Turns research-list output into a searchable picker for repeat thesis purchases and handles the notes around the session.
--- Version: 1.14
--- Date: 2026-Oct-24
+-- Version: 1.15
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.14  2026-Oct-24  Added standalone rrl and rrr aliases; no longer depends on
+--   1.15  2026-Dec-28  Header command rows now match help; helpstyle and settings
+--        load on first use.
+--   1.14  Added standalone rrl and rrr aliases; no longer depends on
 --        basicAliases for research-list and research-buy commands.
 --   1.13 Standardized help and command handling; clarified trigger and debug toggles.
 --   1.12 Measure load time once after initialization and show the fixed value in help.
@@ -48,15 +50,15 @@ TODO:
 --     and handles the notes. These aliases are registered by this plugin.
 --   * Nothing is gagged: the normal research-list output remains visible.
 --
--- Commands (typed bare, no "/"; rnp is the short alias for researchNotesPicker):
---   researchNotesPicker                 show this help
---   rnp                                 show this help
---   researchNotesPicker on|off          enable or disable the thesis-list trigger
---   researchNotesPicker debug on|off    enable or disable debug messages
---   researchNotesPicker pick            reopen the last research picker
---   researchNotesPicker done            put the notes back now
---   rrl                                 show the research list
---   rrr <item>                          buy research and handle the notes
+-- Commands (type without "/"):
+--   researchNotesPicker             show this help
+--   rnp on|off                     enable or disable the thesis-list trigger
+--   rnp debug on|off               enable or disable debug messages
+--   rnp pick                       reopen the last research picker
+--   rnp done                       put the notes back now
+--   rnp                            short alias for researchNotesPicker
+--   rrl                            show the research list
+--   rrr <item>                     buy research and handle the notes
 --
 -- Tweaks (top of file):
 --   * DEBOUNCE   seconds of silence after the last row before the picker opens
@@ -64,7 +66,7 @@ TODO:
 local LOAD_STARTED = os.clock()
 
 local NAME     = "researchNotesPicker"
-local VERSION  = "1.14"
+local VERSION  = "1.15"
 local SHORT    = "rnp"
 local DEBOUNCE = 0.4 -- seconds of silence after the last row before the picker opens
 
@@ -77,8 +79,20 @@ local function stored_bool(key, default)
   return default
 end
 
-local enabled = stored_bool(STORE_ENABLED, true)
-local DEBUG   = stored_bool(STORE_DEBUG, false)
+local enabled = true
+local DEBUG   = false
+local settings_loaded = false
+
+local function load_settings()
+  enabled = stored_bool(STORE_ENABLED, true)
+  DEBUG   = stored_bool(STORE_DEBUG, false)
+end
+
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  load_settings()
+end
 
 local items          = {}
 local finished       = true
@@ -89,14 +103,21 @@ local LOAD_MS
 
 local open_picker
 
-local okH, H = pcall(require, "helpstyle")
-if not okH or type(H) ~= "table" then
-  H = {
-    title   = function(text) return text end,
-    section = function(text) return text end,
-    line    = function(label, text) return "  " .. label .. "  " .. (text or "") end,
-    foot    = function(text) return text end,
-  }
+local H
+
+local function ensure_helpstyle()
+  if H ~= nil then return end
+  local ok, module = pcall(require, "helpstyle")
+  if ok and type(module) == "table" then
+    H = module
+  else
+    H = {
+      title   = function(text) return text end,
+      section = function(text) return text end,
+      line    = function(label, text) return "  " .. label .. "  " .. (text or "") end,
+      foot    = function(text) return text end,
+    }
+  end
 end
 
 local function paint(text)
@@ -118,6 +139,8 @@ local function dbg(message)
 end
 
 local function show_help()
+  ensure_helpstyle()
+  ensure_settings()
   emit(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   emit(H.section("Commands"))
   emit(H.line(NAME, "show this help"))
@@ -191,6 +214,7 @@ end
 rune.trigger.regex(
   "^\\s*(\\d+)\\)\\s+A thesis pertaining to\\s+(.+?)\\s+(\\d+)\\s+(.+?)\\s+\\[\\s*([\\d,]+)\\s+gold\\s*]",
   function(m)
+    ensure_settings()
     if not enabled then return end
 
     if finished then
@@ -264,6 +288,7 @@ local function run(sub, rest)
 end
 
 local function handle_command(args)
+  ensure_settings()
   local text = type(args) == "string" and args or ""
   local sub, rest = text:match("^%s*(%S*)%s*(.-)%s*$")
   run(sub, rest)

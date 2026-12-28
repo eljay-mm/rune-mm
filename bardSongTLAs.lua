@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/bardSongTLAs.lua
 -- Purpose: Provide three-letter aliases for bard songs.
--- Version: 2.12
+-- Version: 2.13
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.12  2026-Dec-28  Each song row now stores its group title, replacing index
+--   2.13  2026-Dec-28  Header command title standardised.
+--   2.12  Each song row now stores its group title, replacing index
 --        ranges for list output; the shared song alias is named bard-song-tla;
 --        header rows match help; helpstyle and settings wait for first use.
 --   2.11  list [text] filters by TLA or song name, ignoring case.
@@ -45,7 +46,7 @@ TODO:
 --   * Only curated song names are sent; user-supplied text is not forwarded.
 --   * When disabled, song aliases do nothing; settings persist in rune.store.
 --
--- Commands (type without "/"; short alias: bard):
+-- Commands (type without "/"):
 --   bardSongTLAs                  show this help
 --   bard list [text]              list songs; optionally filter
 --   bard on|off                   enable or disable song aliases
@@ -62,7 +63,7 @@ local LOAD_STARTED = os.clock()
 local NAME = "bardSongTLAs"
 local SHORT = "bard"
 
-local VERSION = "2.12"
+local VERSION = "2.13"
 local SETTINGS_KEY = "bardSongTLAs.settings"
 
 local enabled = true

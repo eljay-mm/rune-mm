@@ -16,14 +16,16 @@
 
 -- Filename: eljayPlugins/highlightCustom.lua
 -- Purpose: Highlight words and phrases in game output on the fly per-character.
--- Version: 1.7
--- Date: 2026-Oct-25
+-- Version: 1.8
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.7  2026-Oct-25  Remove the unsupported charname command from help and error text.
+--   1.8  2026-Dec-28  Header and help rows now match the template; helpstyle waits
+--        for first use; enabled and debug flags load on first use.
+--   1.7  Remove the unsupported charname command from help and error text.
 --   1.6  Fix punctuation boundaries, validate stored data, and harden callbacks.
 --   1.5  Brought to standard, trimmed under 16000 bytes, help within 76
 --        columns, shared helpers; behaviour unchanged.
@@ -41,23 +43,24 @@ TODO:
 --     highlights are used as a starting point on the first save.
 --   * Stored phrases and colours are validated before trigger registration.
 --
--- Commands (type without "/"; "hlc" is a short alias for "highlightCustom"):
+-- Commands (type without "/"):
+--   highlightCustom           show this help
 --   hlc <text> <colour>       highlight a word or phrase
 --   hlc import <list> <colour> import phrases separated by | or commas
 --   hlc export                show and copy import commands
 --   hlc colour|color          list available colours
---   hlc on|off                enable / disable highlights
---   hlc debug on|off          enable / disable debug messages
+--   hlc on|off                enable or disable highlights
+--   hlc debug on|off          enable or disable debug messages
 --   hlc list                  show saved highlights
 --   hlc clearall              remove all highlights
 --   hlc <text> clear          remove a word or phrase highlight
---   hlc                      show this help; short alias for highlightCustom
+--   hlc                       short alias for highlightCustom
 --
 -- Tweaks (top of file):
 --   * No user-tweakable constants.
 
 local LOAD_STARTED = os.clock()
-local VERSION = "1.7"
+local VERSION = "1.8"
 
 -- Command names: full command and short alias.
 local NAME = "highlightCustom"
@@ -67,7 +70,11 @@ local STORE_KEY = NAME .. ".data"
 local TRIGGER = NAME .. ".highlights"
 local MAX_PHRASE = 120
 local style = rune.style
-local H = require("helpstyle")
+local H
+
+local function ensure_helpstyle()
+  if not H then H = require("helpstyle") end
+end
 
 local function paint(color, text)
   local fn = style[color]
@@ -180,9 +187,17 @@ local function load_flag(suffix, default)
 end
 
 local data = load_data()
-local enabled = load_flag(".enabled", true)
-local debug_on = load_flag(".debug", false)
+local enabled = true
+local debug_on = false
+local flags_loaded = false
 local LOAD_MS = 0
+
+local function ensure_flags()
+  if flags_loaded then return end
+  flags_loaded = true
+  enabled = load_flag(".enabled", true)
+  debug_on = load_flag(".debug", false)
+end
 local trigger_count = 0
 
 local function debug(message)
@@ -231,6 +246,7 @@ local function word_char(ch)
 end
 
 local function highlight_line(_, ctx)
+  ensure_flags()
   if not enabled or not ctx or not ctx.line then return nil end
 
   local line = ctx.line:clean()
@@ -321,6 +337,7 @@ end
 
 local function reload_all()
   data = load_data()
+  flags_loaded = true
   enabled = load_flag(".enabled", true)
   debug_on = load_flag(".debug", false)
   rebuild_trigger()
@@ -466,11 +483,11 @@ end
 
 local HELP_ROWS = {
   { " <text> <colour>", "highlight a word or phrase" },
-  { " import <list> <colour>", "import | or comma list" },
+  { " import <list> <colour>", "import phrases separated by | or commas" },
   { " export", "show and copy import commands" },
   { " colour|color", "list available colours" },
-  { " on|off", "enable / disable highlights" },
-  { " debug on|off", "enable / disable debug messages" },
+  { " on|off", "enable or disable highlights" },
+  { " debug on|off", "enable or disable debug messages" },
   { " list", "show saved highlights" },
   { " clearall", "remove all highlights" },
 }
@@ -482,7 +499,7 @@ local function help()
   for _, row in ipairs(HELP_ROWS) do
     rune.echo(H.line(SHORT .. row[1], row[2]))
   end
-  rune.echo(H.line(SHORT .. " <text> clear", "remove a word or phrase"))
+  rune.echo(H.line(SHORT .. " <text> clear", "remove a word or phrase highlight"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
   rune.echo(H.foot(string.format(
     "v%s  char=%s enabled=%s debug=%s triggers=%d highlights=%d load=%dms",
@@ -492,6 +509,8 @@ local function help()
 end
 
 local function command(args)
+  ensure_flags()
+  ensure_helpstyle()
   args = clean_text(args or "")
 
   local phrase_to_clear = args:match("^(.-)%s+[Cc][Ll][Ee][Aa][Rr]$")

@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/oocWikiSearch.lua
 -- Purpose: Search and open pages on the OOC wiki (Order of Chaos).
--- Version: 2.10
+-- Version: 2.11
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.10  2026-Dec-28  Clean remote wiki text and error rows before echo:
+--   2.11  2026-Dec-28  Header command rows now match help; standard command title.
+--   2.10  Clean remote wiki text and error rows before echo:
 --        drop ANSI escape strings and replace other control bytes.
 --   2.9  2026-Oct-25  A page opened automatically (single hit or exact title match) also
 --        copies its URL, not only a page picked by number.
@@ -53,14 +54,15 @@ TODO:
 --   * The on/off setting is saved with rune.store; debug always starts off.
 --   * helpstyle and the settings load on first use; help shows load time.
 --
--- Commands (ooc works in place of oocWikiSearch):
+-- Commands (type without "/"):
 --   oocWikiSearch                  show help
 --   oocWikiSearch <term>           search the OOC wiki
---   oocWikiSearch <number>         open a result and copy its URL
---   oocWikiSearch list             show the previous result list
---   oocWikiSearch search <term>    search for a command-word term
---   oocWikiSearch on|off           enable or disable searching
---   oocWikiSearch debug on|off     toggle debug messages (default off)
+--   ooc <number>                   open a result, copy its URL
+--   ooc list                       show the last results
+--   ooc search <term>              search a command-word term
+--   ooc on|off                     enable or disable searching
+--   ooc debug on|off               toggle debug (default off)
+--   ooc                            short alias for oocWikiSearch
 
 local LOAD_START = os.clock()
 
@@ -68,7 +70,7 @@ local LOAD_START = os.clock()
 local NAME = "oocWikiSearch"
 local SHORT = "ooc"
 
-local VERSION = "2.10"
+local VERSION = "2.11"
 local BASE_URL = "https://ooc.dune.net"
 local USER_AGENT = "Rune-oocWikiSearch/" .. VERSION
 local MAX_RESULTS, MAX_PAGE, MAX_BODY = 30, 16000, 500000
@@ -145,6 +147,7 @@ local function usage()
 
   local H = helpstyle
   local rows = {
+    { NAME, "show help" },
     { NAME .. " <term>", "search the OOC wiki" },
     { SHORT .. " <number>", "open a result, copy its URL" },
     { SHORT .. " list", "show the last results" },

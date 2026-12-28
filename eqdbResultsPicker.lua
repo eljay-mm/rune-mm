@@ -15,15 +15,17 @@
 -- along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 -- Filename: eljayPlugins/eqdbResultsPicker.lua
--- Purpose: Turns equipment search results into a picker for repeat item lookups.
--- Version: 1.5
--- Date: 2026-Oct-27
+-- Purpose: Turns equipment search results into a picker that runs `eqlookup`.
+-- Version: 1.6
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   1.5  2026-Oct-27  Recognizes extended eqdb search headings.
+--   1.6  2026-Dec-28  Header and help rows now match the template wording; show_help
+--        loads saved settings before the footer; helpstyle waits for first use.
+--   1.5  Recognizes extended eqdb search headings.
 --   1.4  Brought header, help, settings, and load behavior up to standards.
 --
 -- How it works:
@@ -34,11 +36,11 @@ TODO:
 --
 -- Commands (type without "/"):
 --   eqdbResultsPicker      show this help
---   erp show               re-open the picker with the last results
---   erp on|off             enable / disable the results trigger
---   erp auto [on|off]      toggle automatic picker opening
---   erp keep [on|off]      toggle reopening after each selection
---   erp debug [on|off]     toggle debug messages (default off)
+--   erp show               re-open the last results
+--   erp on|off             enable or disable the trigger
+--   erp auto [on|off]      toggle automatic opening
+--   erp keep [on|off]      toggle reopening after select
+--   erp debug [on|off]     enable or disable debug messages
 --   erp                    short alias for eqdbResultsPicker
 --
 -- Tweaks:
@@ -53,7 +55,7 @@ local LOAD_MS = 0
 local NAME = "eqdbResultsPicker"
 local SHORT = "erp"
 
-local VERSION = "1.5"
+local VERSION = "1.6"
 local LOOKUP_CMD = "check eqlookup"
 local MAX_LINES = 200
 local REOPEN_DELAY = 0.05
@@ -234,14 +236,15 @@ end, {
 
 local function show_help()
     ensure_helpstyle()
+    ensure_settings()
     rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
     rune.echo(H.section("Commands"))
     rune.echo(H.line(NAME, "show this help"))
     rune.echo(H.line(SHORT .. " show", "re-open the last results"))
-    rune.echo(H.line(SHORT .. " on|off", "enable / disable the trigger"))
+    rune.echo(H.line(SHORT .. " on|off", "enable or disable the trigger"))
     rune.echo(H.line(SHORT .. " auto [on|off]", "toggle automatic opening"))
     rune.echo(H.line(SHORT .. " keep [on|off]", "toggle reopening after select"))
-    rune.echo(H.line(SHORT .. " debug [on|off]", "toggle debug messages"))
+    rune.echo(H.line(SHORT .. " debug [on|off]", "enable or disable debug messages"))
     rune.echo(H.line(SHORT, "short alias for " .. NAME))
     rune.echo(H.foot(string.format(
         "v%s  enabled=%s auto=%s keep=%s debug=%s bindings=2 triggers=1 load=%dms",

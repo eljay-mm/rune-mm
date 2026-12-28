@@ -15,16 +15,19 @@
 -- along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 -- Filename: eljayPlugins/highlights.lua
--- Purpose: Highlights configured items and mobs in game output for easy recognition based on static configuration for all characters.
--- Version: 2.9
--- Date: 2026-Oct-25
+-- Purpose: Highlights notable items and mobs in game output for easy recognition based on static config for all characters.
+-- Version: 2.10
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - Consider moving phrase data into a compact, validated source format.
 ]]
 -- Changelog:
---   2.9  2026-Oct-25  Highlights phrases from multiple categories independently on one line.
---   2.8  Phrase-only colouring and footer trigger count recorded; help rows use SHORT; size pass.
+--   2.10  2026-Dec-28  Header rows now match the help screen; saved enabled and debug
+--        state load on first use; the trigger checks saved state; help and command
+--        code are simplified.
+--   2.9   Highlights phrases from multiple categories independently on one line.
+--   2.8   Phrase-only colouring and footer trigger count recorded; help rows use SHORT; size pass.
 --   2.2-2.7  Toggles, load time in footer, lazy lookups, annwnQuestSearch display, size pass.
 --   2.0-2.1  Original release; repo-standard header.
 -- How it works:
@@ -35,12 +38,12 @@ TODO:
 --   * Debug (default off) reports matching categories. The help footer shows state,
 --     trigger count and load time.
 --
--- Commands:
---   hl              - show this command summary
---   hl on|off       - enable or disable the highlight trigger
---   hl debug on|off - enable or disable debug output
---   hl list         - list categories, colours and entry counts
---   highlights      - show this command summary
+-- Commands (type without "/"):
+--   highlights      show this help
+--   hl on|off       enable or disable the highlight trigger
+--   hl debug on|off enable or disable debug output
+--   hl list         list categories, colours and entry counts
+--   hl              short alias for highlights
 --
 -- Tweaks:
 --   * HIGHLIGHTS             category entries, colours and match priority
@@ -51,9 +54,10 @@ local LOAD_STARTED = os.clock()
 local NAME  = "highlights"
 local SHORT = "hl"
 
-local VERSION = "2.9"
+local VERSION = "2.10"
 local LOAD_MS = 0
 local state = { enabled = true, debug = false }
+local settings_loaded = false
 
 local function paint(color, text)
   local fn = rune.style and rune.style[color]
@@ -76,8 +80,16 @@ local function save_flag(key, value)
   pcall(rune.store.set, NAME .. "." .. key, value)
 end
 
-state.enabled = load_flag("enabled", true)
-state.debug = load_flag("debug", false)
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  state.enabled = load_flag("enabled", true)
+  state.debug = load_flag("debug", false)
+  if not state.enabled then
+    local disable = rune.trigger and rune.trigger.disable
+    if type(disable) == "function" then pcall(disable, NAME) end
+  end
+end
 
 -- Categories (list order breaks ties between identical matches).
 local HIGHLIGHTS = {
@@ -102,13 +114,12 @@ local function build_needles()
   if needles_ready then return end
 
   for _, entry in ipairs(HIGHLIGHTS) do
-    local suffix = entry.pattern:sub(-1) == " " and " " or ""
-    local alternatives = entry.pattern:match("^%((.*)%)%s*$")
+    local alternatives = entry.pattern:match("^%((.*)%)")
     entry.needles = {}
 
     if alternatives then
       for item in alternatives:gmatch("[^|]+") do
-        entry.needles[#entry.needles + 1] = item .. suffix
+        entry.needles[#entry.needles + 1] = item
       end
     end
   end
@@ -154,7 +165,12 @@ local function highlight_matches(line)
 end
 
 -- Named trigger: /reload replaces it instead of stacking.
-local trigger = rune.trigger.regex(table.concat(patterns, "|"), function(_, ctx)
+rune.trigger.regex(table.concat(patterns, "|"), function(_, ctx)
+  ensure_settings()
+  if not state.enabled then
+    return ctx.line
+  end
+
   local line = ctx.line:clean()
   local highlighted, matched = highlight_matches(line)
 
@@ -169,22 +185,12 @@ local trigger = rune.trigger.regex(table.concat(patterns, "|"), function(_, ctx)
   return highlighted
 end, { name = NAME, group = "highlight" })
 
-if trigger and not state.enabled then
-  trigger:disable()
-end
-
 local function set_enabled(on)
+  ensure_settings()
   state.enabled = on
   save_flag("enabled", on)
-
-  if trigger then
-    if on then
-      trigger:enable()
-    else
-      trigger:disable()
-    end
-  end
-
+  local fn = rune.trigger and rune.trigger[on and "enable" or "disable"]
+  if type(fn) == "function" then pcall(fn, NAME) end
   say(NAME .. " " .. (on and "on" or "off"))
 end
 
@@ -196,23 +202,18 @@ local function status_text()
     .. "  load=" .. LOAD_MS .. "ms"
 end
 
-local function emit(value)
-  for _, text in ipairs(type(value) == "table" and value or { value }) do
-    rune.echo(text)
-  end
-end
-
 local function show_help()
+  ensure_settings()
   local ok = pcall(function()
     local H = require("helpstyle")
-    emit(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
-    emit(H.section("Commands"))
-    emit(H.line(NAME, "show this help"))
-    emit(H.line(SHORT .. " on|off", "enable or disable the highlight trigger"))
-    emit(H.line(SHORT .. " debug on|off", "enable or disable debug output"))
-    emit(H.line(SHORT .. " list", "list categories, colours and entry counts"))
-    emit(H.line(SHORT, "short alias for " .. NAME))
-    emit(H.foot(status_text()))
+    rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
+    rune.echo(H.section("Commands"))
+    rune.echo(H.line(NAME, "show this help"))
+    rune.echo(H.line(SHORT .. " on|off", "enable or disable the highlight trigger"))
+    rune.echo(H.line(SHORT .. " debug on|off", "enable or disable debug output"))
+    rune.echo(H.line(SHORT .. " list", "list categories, colours and entry counts"))
+    rune.echo(H.line(SHORT, "short alias for " .. NAME))
+    rune.echo(H.foot(status_text()))
   end)
 
   if not ok then
@@ -225,14 +226,17 @@ local function show_list()
 
   for _, entry in ipairs(HIGHLIGHTS) do
     rune.echo(paint(entry.color, string.format(
-      "  %-18s %-8s %d entries",
+      "%-18s %-8s %d entries",
       entry.name, entry.color, #entry.needles
     )))
   end
 end
 
 local function handle_command(args)
-  local a, b = tostring(args or ""):lower():match("^%s*(%S*)%s*(%S*)")
+  ensure_settings()
+  local text = tostring(args or ""):lower():match("^%s*(.-)%s*$")
+  local a, b = text:match("^(%S*)%s*(%S*)")
+  a, b = a or "", b or ""
 
   if a == "on" or a == "off" then
     set_enabled(a == "on")
@@ -247,22 +251,11 @@ local function handle_command(args)
   end
 end
 
-local function run(args)
-  local ok, err = pcall(handle_command, args)
-  if not ok then
-    say("error: " .. tostring(err))
-  end
-end
-
 -- Bare exact aliases (no / prefix); args are the text after the command.
 for _, cmd in ipairs({ NAME, SHORT }) do
-  local ok, err = pcall(rune.alias.exact, cmd, function(args, ctx)
-    run(args)
+  rune.alias.exact(cmd, function(args, ctx)
+    handle_command(args)
   end)
-
-  if not ok then
-    say("alias '" .. cmd .. "' failed: " .. tostring(err))
-  end
 end
 
 LOAD_MS = math.floor((os.clock() - LOAD_STARTED) * 1000 + 0.5)

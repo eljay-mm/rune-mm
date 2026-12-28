@@ -16,16 +16,17 @@
 
 -- Filename: eljayPlugins/hangmanSolver.lua
 -- Purpose: Solves hangman puzzles using an online solver (needs curl).
--- Version: 2.8
+-- Version: 2.9
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   2.8  2026-Dec-28  Force HTTPS in curl. Drop escape strings and other
---        control bytes from solver words and debug output before echo.
---   2.7  2026-Oct-25  Updated command handling, persisted settings, and help to repo conventions.
+--   2.9  2026-Dec-28  Header and help rows now match the template; helpstyle and
+--        saved settings load on first use; trigger callbacks check saved state.
+--   2.8  Force HTTPS in curl and drop escape/control bytes from solver words and debug output.
+--   2.7  Updated command handling, persisted settings, and help to repo conventions.
 --   2.6  Brought commands, help, load-time reporting, and output in line with repo conventions.
 --   2.5  Brought to standard: Purpose aligned with the README, short alias hms,
 --        cyan-prefixed single-row output, standard loader line.
@@ -46,10 +47,10 @@ TODO:
 --     and shell-bound puzzle data is sanitized.
 --   * Settings (on/off and debug) are saved with rune.store.
 --
--- Commands (type without "/"; "hms" is a short alias for "hangmanSolver"):
+-- Commands (type without "/"):
 --   hangmanSolver       show this help
---   hms on|off          enable / disable solver triggers
---   hms debug on|off    enable / disable debug messages
+--   hms on|off          enable or disable solver triggers
+--   hms debug on|off    enable or disable debug messages
 --   hms                 short alias for hangmanSolver
 --
 -- Tweaks:
@@ -62,16 +63,17 @@ local LOAD_MS = 0
 local NAME = "hangmanSolver"
 local SHORT = "hms"
 
-local VERSION = "2.8"
+local VERSION = "2.9"
 local SETTINGS_KEY = NAME .. ".settings"
 
-local H = require("helpstyle")
+local H
 local IS_WINDOWS = package.config:sub(1, 1) == "\\"
 local BASE_URL = "https://www.hangman-solver.com/.netlify/functions/answers?word="
 local BACKOFF_SECONDS = 20
 
 local enabled = true
 local debug_enabled = false
+local settings_loaded = false
 
 -- State variables.
 local hangman_word = ""
@@ -104,6 +106,10 @@ local function onoff(flag)
   return flag and "on" or "off"
 end
 
+local function ensure_helpstyle()
+  if not H then H = require("helpstyle") end
+end
+
 local function load_settings()
   if not (rune.store and type(rune.store.get) == "function") then
     return
@@ -120,6 +126,12 @@ local function load_settings()
   end
 end
 
+local function ensure_settings()
+  if settings_loaded then return end
+  settings_loaded = true
+  load_settings()
+end
+
 local function update_settings(mutate)
   if not (rune.store and type(rune.store.get) == "function"
       and type(rune.store.set) == "function") then
@@ -134,6 +146,7 @@ local function update_settings(mutate)
   mutate(fresh)
   local saved = pcall(rune.store.set, SETTINGS_KEY, fresh)
   if saved then
+    settings_loaded = true
     if type(fresh.enabled) == "boolean" then
       enabled = fresh.enabled
     end
@@ -147,6 +160,7 @@ local function set_enabled(value)
   update_settings(function(settings)
     settings.enabled = value
   end)
+  settings_loaded = true
   -- Keep the runtime toggle responsive even if storage is unavailable.
   enabled = value
 end
@@ -155,6 +169,7 @@ local function set_debug(value)
   update_settings(function(settings)
     settings.debug = value
   end)
+  settings_loaded = true
   debug_enabled = value
 end
 
@@ -292,11 +307,13 @@ local function start_hangman()
 end
 
 local function show_help()
+  ensure_helpstyle()
+  ensure_settings()
   rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   rune.echo(H.section("Commands"))
   rune.echo(H.line(NAME, "show this help"))
-  rune.echo(H.line(SHORT .. " on|off", "enable / disable solver triggers"))
-  rune.echo(H.line(SHORT .. " debug on|off", "enable / disable debug messages"))
+  rune.echo(H.line(SHORT .. " on|off", "enable or disable solver triggers"))
+  rune.echo(H.line(SHORT .. " debug on|off", "enable or disable debug messages"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
   rune.echo(H.foot(string.format(
     "v%s  enabled=%s debug=%s bindings=5  load=%dms",
@@ -308,6 +325,7 @@ local function show_help()
 end
 
 local function handle_command(args, _ctx)
+  ensure_settings()
   local text = (args or ""):match("^%s*(.-)%s*$"):lower()
 
   if text == "" then
@@ -329,24 +347,25 @@ local function handle_command(args, _ctx)
   end
 end
 
-load_settings()
-
 rune.alias.exact(NAME, handle_command)
 rune.alias.exact(SHORT, handle_command)
 
 rune.trigger.regex("^You hold a game of hangman (.*?)$", function(_m)
+  ensure_settings()
   if enabled then
     start_hangman()
   end
 end, { name = NAME .. "-start" })
 
 rune.trigger.regex("^Progress thus far: (.*?)$", function(m)
+  ensure_settings()
   if enabled then
     hangman_word = m[1] or ""
   end
 end, { name = NAME .. "-pattern" })
 
 rune.trigger.regex("^Failed letters: (.*?)$", function(m)
+  ensure_settings()
   if enabled then
     solve_hangman(m[1] or "")
   end

@@ -15,19 +15,19 @@
 -- along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 -- Filename: eljayPlugins/combatEventsTracker.lua
--- Purpose: Combat events & status tracker.
--- Version: 1.10
--- Date: 2026-Nov-18
+-- Purpose: Combat events and status tracker.
+-- Version: 1.11
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - Confirm whether cast_finished reports additional fields for successful casts.
 ]]
 -- Changelog:
---   1.10  2026-Nov-18  Header lists the help title; registrations on single rows;
---         control characters stripped from opponent names.
---   1.8-1.9  Fix /reload layout-wrapper stacking; one regex alias; disable
---         triggers on "off"; session GMCP watch; lazy helpstyle; exact
---         affect removal.
+--   1.11  2026-Dec-28  Saved enable/debug state and the session GMCP filter now
+--        load when first used; help rows follow the template; the separate title
+--        line is removed from the header.
+--   1.10  Header lists help title, registrations on single rows, and opponent names drop control characters.
+--   1.8-1.9  Fix /reload layout wrappers, use one regex alias, disable triggers on off, watch session GMCP, lazy helpstyle, and remove affects by exact name.
 --   1.5-1.7  Parse char.cast_finished, remove expired affects, fix spell names.
 --   1.0-1.4  Add combat output, summaries, GMCP watch and combat pane.
 --
@@ -39,11 +39,10 @@ TODO:
 --   * "cet off" disables the two output triggers; GMCP watch lasts until restart.
 --   * For 256-colour output, export TERM=xterm-256color before starting Rune.
 --
--- combatEventsTracker  (alias: cet)
 -- Commands (type without "/"):
 --   combatEventsTracker       show this help
---   cet on|off                enable / disable tracking
---   cet debug on|off          enable / disable debug messages
+--   cet on|off                enable or disable tracking
+--   cet debug on|off          enable or disable debug messages
 --   cet gmcp [on|off|prefix]  watch GMCP, optionally filtered by package
 --   cet                       short alias for combatEventsTracker
 --
@@ -62,7 +61,7 @@ local ONE_ALIAS = true
 local NAME = "combatEventsTracker"
 local SHORT = "cet"
 
-local VERSION = "1.10"
+local VERSION = "1.11"
 local STORE_KEY = NAME .. ".settings"
 local GMCP_KEY = NAME .. ".gmcp"
 local PANE = NAME
@@ -80,6 +79,8 @@ local warned_layout = false
 local LOAD_MS = 0
 local N = { aliases = 0, triggers = 0 }
 local TRIGGERS = {}
+local settings_loaded = false
+local set_triggers
 
 local function paint(color, text)
   local style = rune and rune.style
@@ -112,6 +113,7 @@ local function read_settings()
 end
 
 local function apply_settings(saved)
+  settings_loaded = true
   enabled = saved.enabled ~= false
   debug_on = saved.debug == true
 end
@@ -156,6 +158,13 @@ local function load_gmcp_prefix()
   if ok and type(value) == "string" then
     gmcp_prefix = value
   end
+end
+
+local function ensure_settings()
+  if settings_loaded then return end
+  apply_settings(read_settings())
+  load_gmcp_prefix()
+  if not enabled then set_triggers(false) end
 end
 
 local function get_helpstyle()
@@ -499,6 +508,7 @@ local function handle_vitals(data)
 end
 
 local function handle_round(data)
+  ensure_settings()
   if not enabled or type(data) ~= "table" then return end
 
   local name = clean_name(data.opponent_name)
@@ -613,6 +623,7 @@ local function parse_cast_finished(data)
 end
 
 local function handle_cast_finished(data)
+  ensure_settings()
   if not enabled or not fight then return end
 
   local affect, successful = parse_cast_finished(data)
@@ -637,12 +648,14 @@ local function handle_cast_finished(data)
 end
 
 local function handle_off_line(matches, _ctx)
+  ensure_settings()
   if not enabled or not fight then return end
   if not matches or not matches[1] then return end
   remove_affect(matches[1])
 end
 
 local function handle_immunity(data)
+  ensure_settings()
   if not enabled or type(data) ~= "table" then return end
   local message = data.combat_immunity
   if message then
@@ -652,6 +665,7 @@ local function handle_immunity(data)
 end
 
 local function handle_gmcp(package, _, raw)
+  ensure_settings()
   if not enabled or gmcp_prefix == "" then return end
 
   local name = tostring(package or "")
@@ -665,6 +679,7 @@ local function handle_gmcp(package, _, raw)
 end
 
 local function handle_combat_start(matches)
+  ensure_settings()
   if enabled and matches and matches[1] then
     begin_fight(matches[1])
   end
@@ -675,9 +690,9 @@ local function show_help()
   rune.echo(H.title(NAME .. "  (alias: " .. SHORT .. ")"))
   rune.echo(H.section("Commands"))
   rune.echo(H.line(NAME, "show this help"))
-  rune.echo(H.line(SHORT .. " on|off", "enable / disable tracking"))
+  rune.echo(H.line(SHORT .. " on|off", "enable or disable tracking"))
   rune.echo(H.line(SHORT .. " debug on|off",
-    "enable / disable debug messages"))
+    "enable or disable debug messages"))
   rune.echo(H.line(SHORT .. " gmcp [on|off|prefix]",
     "watch GMCP, optionally filtered by package"))
   rune.echo(H.line(SHORT, "short alias for " .. NAME))
@@ -697,7 +712,7 @@ local function clean_prefix(text)
   return (tostring(text or ""):gsub("%c", "")):sub(1, 64)
 end
 
-local function set_triggers(on)
+set_triggers = function(on)
   local fn = rune.trigger[on and "enable" or "disable"]
   if type(fn) ~= "function" then return end
 
@@ -707,6 +722,7 @@ local function set_triggers(on)
 end
 
 local function handle_command(args, _ctx)
+  ensure_settings()
   local text = type(args) == "string" and args or ""
   local command, rest = text:match("^%s*(%S*)%s*(.-)%s*$")
   command = (command or ""):lower()
@@ -760,9 +776,6 @@ local function register_trigger(pattern, handler, suffix)
   N.triggers = N.triggers + 1
 end
 
-apply_settings(read_settings())
-load_gmcp_prefix()
-
 -- Build and remember the configured layout before combat can start.
 local initial_builder = rawget(_G, "rune_build_layout")
 if type(initial_builder) == "function" then
@@ -793,8 +806,6 @@ end
 
 register_trigger("^You enter into combat with (.+)\\.$", handle_combat_start, "combat-start")
 register_trigger("^\\[Off:\\s+.+\\s+loses\\s+([^\\]]+)\\]", handle_off_line, "affect-off")
-
-if not enabled then set_triggers(false) end
 
 rune.hooks.on("gmcp", handle_gmcp, { name = NAME .. "-gmcp-watch" })
 rune.gmcp.on("Char.Vitals", handle_vitals, { name = NAME .. "-vitals" })

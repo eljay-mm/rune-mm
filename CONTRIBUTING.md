@@ -82,7 +82,7 @@ Rules:
 - On each update, roll up comments: collapse older changelog entries into one line and keep "How it works" compact
 - The top changelog entry must start with the header Version and Date, in the form `--   x.y  YYYY-Mon-DD  ...`. Older entries keep only the version
 - Use plain `--` line comments everywhere. Never use `[[ ]]` block-comment markers, except the TODO block: exactly one per header, directly after the Date line and before `Changelog`. Format it as `--[[` on its own line, then `TODO:`, then one `- ` bullet per planning note (or the placeholder `- insert planning notes here between revisions.` when nothing is planned), then `]]` on its own line. Do not add blank `--` lines around the block
-- Run `python3 tools/checkHeaders.py` and `python3 tools/testCheckHeaders.py` after any change. The checker checks the GPL notice, header line order, TODO block format, version numbers and top changelog entries in every `.lua` file. It also checks the loader `PLUGINS` lists and README plugin rows against the plugin files, plus the header template in this file and the README license text. With Lua 5.1 installed, also run `lua5.1 tools/testPlugins.lua`; it loads every plugin with a stub Rune API and checks load lines, help, toggles, and that no alias is registered by two plugins
+- Run `python3 tools/checkHeaders.py` and `python3 tools/testCheckHeaders.py` after any change. The checker checks the GPL notice, header line order, TODO block format, version numbers and top changelog entries in every `.lua` file. It also checks the loader `PLUGINS` lists and README plugin rows against the plugin files, plus the header template in this file and the README license text. With Lua 5.1 installed, also run `lua5.1 tools/testPlugins.lua`; it loads every plugin with a stub Rune API and checks load lines, help, toggles, that every regex alias pattern shows its alias words, and that no alias is registered by two plugins
 - The GitHub Actions workflow runs the header checker, its tests, Lua 5.1 syntax checks, and the plugin smoke tests automatically on pushes and pull requests
 
 ### Commands and toggles
@@ -219,7 +219,7 @@ Every plugin delivery includes performance and security recommendations:
 - **Endless loops:** avoid anything that can loop without end. `pcall` cannot catch it, and Rune's 5-second init watchdog stops the script
 - **Triggers:** prefer anchored patterns, and avoid large unanchored regexes on every incoming line. Escape literal text, and build lookups once at load rather than per line
 - **Temp files:** avoid predictable names; prefer `io.popen` over a temp file where possible
-- **Logs and secrets:** never write passwords or other secrets to a log or echo them. Keep log folders private where the platform allows it, and keep logs out of git (add `logs/` to `.gitignore`)
+- **Logs and secrets:** never write passwords or other secrets to a log or echo them. Keep log folders private where the platform allows it, and keep logs out of git (the repo's `.gitignore` ignores `logs/`)
 - **Load time:** do only the work needed to register triggers and aliases at load, build lookups once, and defer anything slow (network calls, shell commands, large file reads) until first use or a timer. Each `rune.alias.exact` registration costs about 0.8 ms, so a plugin with many aliases uses one regex dispatcher; load `helpstyle` and settings on first use. The help footer shows the load time, so regressions are visible
 - **Debug output:** off by default, and never printed on the hot path of every line unless debug is on
 

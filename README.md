@@ -187,8 +187,9 @@ Older plugins are being brought up to this standard as they are revised.
 
 ## Notes
 
-- `characterLog.lua` writes under `<config>/logs/`. If your Rune config directory is a git
-  checkout, add `logs/` to `.gitignore` so session logs are never committed.
+- `characterLog.lua` writes under `<config>/logs/`. This repo includes a `.gitignore` with
+  `logs/`. If your Rune config directory is a git checkout, copy that entry into its
+  `.gitignore` so session logs are never committed.
 - If a plugin fails to load, look for the `[initEljay] failed to load <name>` row under
   the start-up summary, then fix the plugin or comment out its name in the `PLUGINS` list.
 

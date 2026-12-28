@@ -16,14 +16,15 @@
 
 -- Filename: eljayPlugins/spellTLAs.lua
 -- Purpose: General spell Three Letter Aliases, optionally targettable.
--- Version: 3.10
+-- Version: 3.11
 -- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
---   3.10  2026-Dec-28  Removed bbm and cen; added cbm; exact handlers take args.
+--   3.11  2026-Dec-28  Header command list matches the help screen.
+--   3.10  Removed bbm and cen; added cbm; exact handlers take args.
 --   3.9  Match longer spell aliases before shorter prefixes.
 --   3.8  Standard pass: NAME/SHORT constants, help footer, load-time reporting, and cyan loader prefix.
 --   3.7  Standard pass: spellTLAs command (short alias spell), on/off and debug persisted, loader line, version footer.
@@ -47,13 +48,13 @@ TODO:
 --   * typing spellTLAs or spell alone shows this command summary
 --
 -- Commands (type without "/"; "spell" is a short alias for "spellTLAs"):
---   spell                 	 show this help
---   spell on|off          	 enable or disable the cast and n-aliases
---   spell list [text]     	 list aliases, optionally filtered by key or spell
---   spell debug on|off        enable or disable debug output
---   spell                     short alias for spellTLAs
---   cXX [target]              cast 'spell' [target]
---   nXX                       aff clear 'spell' (c-keys only)
+--   spellTLAs                show this help
+--   spell on|off             enable or disable the aliases
+--   spell list [text]        list aliases, optionally filtered
+--   spell debug on|off       enable or disable debug output
+--   spell                    short alias for spellTLAs
+--   cXX [target]             cast 'spell' [target]
+--   nXX                      aff clear 'spell' (c-keys only)
 --
 -- Tweaks (top of file):
 --   * MAX_TARGET   maximum target length accepted by cast aliases
@@ -64,7 +65,7 @@ local LOAD_STARTED = os.clock()
 local NAME  = "spellTLAs"
 local SHORT = "spell"
 
-local VERSION = "3.10"
+local VERSION = "3.11"
 local MAX_TARGET = 60
 
 local casts    = {}   -- key -> spell name (cXX, ill, ...)

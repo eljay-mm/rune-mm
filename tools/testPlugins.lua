@@ -7,7 +7,9 @@
 -- modules. Each plugin must load without error, print a load line, register its
 -- full command and short alias, show help for both, and handle the on/off and
 -- debug toggles. Both a logged-in and a pre-login character are tested. No
--- alias may be registered by two plugin files.
+-- alias may be registered by two plugin files. Every regex alias pattern must
+-- show its alias words, and a plugin that also has a regex alias for its
+-- command word must run it without error.
 
 local ROOT = (arg and arg[0] or "tools/testPlugins.lua"):match("^(.*)[/\\]tools[/\\][^/\\]+$") or "."
 
@@ -264,19 +266,29 @@ local function printed_since(env, before)
   return printed
 end
 
--- Find regex aliases whose pattern names this command.
+-- Regex aliases whose pattern names this command word.
+local function regex_aliases_named(env, cmd)
+  local found = {}
+  for _, entry in ipairs(env.regex) do
+    if not entry.trigger and type(entry.pattern) == "string"
+      and entry.pattern:find(cmd, 1, true) then
+      found[#found + 1] = entry
+    end
+  end
+  return found
+end
+
+-- Find regex aliases for a command; if none name the command, try them all.
 local function regex_aliases_for(env, cmd)
-  local found, all = {}, {}
+  local found = regex_aliases_named(env, cmd)
+  if #found > 0 then return found end
+  local all = {}
   for _, entry in ipairs(env.regex) do
     if not entry.trigger and type(entry.pattern) == "string" then
       all[#all + 1] = entry
-      if entry.pattern:find(cmd, 1, true) then
-        found[#found + 1] = entry
-      end
     end
   end
-  if #found == 0 then return all end
-  return found
+  return all
 end
 
 -- Call a regex alias handler with the match shapes used by the plugins:
@@ -378,20 +390,41 @@ end
 local alias_owner = {}
 
 local function check_duplicate_aliases(file, env)
+  local seen, dups = {}, {}   -- other file -> shared keys
   local function add(key)
+    if seen[key] then return end
+    seen[key] = true
     local owner = alias_owner[key]
     if owner == nil then
       alias_owner[key] = file
     elseif owner ~= file then
-      check(false, "alias '" .. key .. "' is registered by both "
-        .. owner .. " and " .. file)
+      local list = dups[owner]
+      if not list then list = {} dups[owner] = list end
+      list[#list + 1] = key
     end
   end
   for cmd in pairs(env.exact) do add(cmd) end
   for _, entry in ipairs(env.regex) do
     if not entry.trigger then
-      for _, key in ipairs(pattern_alias_keys(entry.pattern)) do add(key) end
+      local keys = pattern_alias_keys(entry.pattern)
+      check(#keys > 0, file .. ": no alias words found in regex pattern: "
+        .. tostring(entry.pattern))
+      for _, key in ipairs(keys) do add(key) end
     end
+  end
+
+  local owners = {}
+  for owner in pairs(dups) do owners[#owners + 1] = owner end
+  table.sort(owners)
+  for _, owner in ipairs(owners) do
+    local keys = dups[owner]
+    table.sort(keys)
+    local quoted = {}
+    for i, key in ipairs(keys) do quoted[i] = "'" .. key .. "'" end
+    local one = #keys == 1
+    check(false, (one and "alias " or "aliases ") .. table.concat(quoted, ", ")
+      .. (one and " is" or " are") .. " registered by both "
+      .. owner .. " and " .. file)
   end
 end
 
@@ -497,6 +530,19 @@ for _, file in ipairs(files) do
           check(tok, file .. ": '" .. short .. " debug off' failed: " .. tostring(tres))
           check(env.store_writes > writes_before,
             file .. ": on/off and debug toggles saved nothing to rune.store")
+        end
+
+        if charname then
+          -- A plugin that also has a regex alias naming its command word
+          -- must handle that path too (fallback for Rune before v0.13.0).
+          for _, cmd in ipairs({ name or "", short or "" }) do
+            if cmd ~= "" and env.exact[cmd] ~= nil
+              and #regex_aliases_named(env, cmd) > 0 then
+              local rok, rres = run_regex_handler(env, cmd, "")
+              check(rok and rres > 0, file .. ": regex alias for '" .. cmd
+                .. "' failed: " .. tostring(rres))
+            end
+          end
         end
       end
     end

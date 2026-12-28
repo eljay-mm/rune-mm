@@ -616,6 +616,36 @@ for _, file in ipairs(files) do
                 check(db == da, file .. ": restored debug mismatch after reload (" .. tostring(db) .. " vs " .. tostring(da) .. ")")
               end
             end
+
+            -- Settings migration: reload with an older-shaped store and
+            -- confirm the plugin still loads and shows help.
+            local legacy_store = deep_copy(saved_store)
+            for key, value in pairs(legacy_store) do
+              if type(value) == "table" then
+                value.version = 0
+                if value.enabled ~= nil then value.enabled = "yes" end
+                if value.debug ~= nil then value.debug = 1 end
+                if value.offset ~= nil then value.offset = "bad" end
+                if value.on ~= nil then value.on = "yes" end
+              end
+            end
+            local env3 = new_env(charname)
+            env3.store = deep_copy(legacy_store)
+            local mok, merr = pcall(load_plugin, env3, modname)
+            if mok then
+              for _, cb in ipairs(env3.charname_callbacks or {}) do
+                pcall(cb, nil, charname)
+              end
+            end
+            current = env
+            rune = env.rune
+            check(mok, file .. ": reload with legacy settings raised: " .. tostring(merr))
+            if mok and hcmd then
+              rune = env3.rune
+              local mhok, mhres = run_handler(env3, hcmd, "")
+              rune = env.rune
+              check(mhok, file .. ": help after legacy reload failed: " .. tostring(mhres))
+            end
           end
         end
 

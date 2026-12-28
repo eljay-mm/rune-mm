@@ -96,8 +96,9 @@ To enable it again, remove the `--`. Things to know:
   state is remembered across restarts. See each plugin's help screen.
 - If Rune stops at start-up with a timeout ("runaway loop"), a plugin is stuck in an
   endless loop, which `pcall` cannot catch. Set `DEBUG = true` at the top of
-  `initEljay.lua`: it appends `loading <name>` and `ok <name>` lines to
-  `rune-init-progress.log` in your temp folder (the load row then shows the full path),
+  `initEljay.lua`: it appends `loading <name>` and `ok <name>` lines to a new private
+  progress file in your temp folder (on Linux and macOS `mktemp` makes the file; on
+  Windows its name includes your user name), the load row then shows the full path,
   and the last `loading` line without an `ok` is the plugin that hangs. Set `DEBUG` back
   to `false` afterwards.
 

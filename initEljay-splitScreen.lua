@@ -16,13 +16,15 @@
 
 -- Filename: eljayPlugins/initEljay-splitScreen.lua
 -- Purpose: Load every eljayPlugins plugin in order, skipping any that fail.
--- Version: 2.8
--- Date: 2026-Dec-25
+-- Version: 2.9
+-- Date: 2026-Dec-28
 --[[
 TODO:
 - insert planning notes here between revisions.
 ]]
 -- Changelog:
+--   2.9  2026-Dec-28  The split-screen loader's DEBUG progress file no longer
+--         has a fixed temp name (mktemp on Linux and macOS, user name on Windows).
 --   2.8  2026-Dec-25  Fixed the header filename and install line to name
 --         initEljay-splitScreen.lua.
 --   2.7 - asciiMap* references removed; no jmcSolver support modules listed;
@@ -40,7 +42,7 @@ TODO:
 --     PLUGINS list, in order.
 --   * Each require runs under pcall, so a plugin that throws an error is reported and
 --     skipped; the remaining plugins still load.
---   * On load it prints a single row: "[initEljay] v2.8  loaded N/M plugins  load=Nms".
+--   * On load it prints a single row: "[initEljay] v2.9  loaded N/M plugins  load=Nms".
 --     Only failures add extra rows (one per failed plugin, with the error).
 --   * rune_build_layout() is called again by comms and mapper_map when a pane title,
 --     area or zoom changes. It reads rune.comms_title and rune.map_title, which those
@@ -62,12 +64,32 @@ TODO:
 --   none - this file is a loader and runs at startup only
 
 local T0 = os.clock()
-local VERSION = "2.8"
+local VERSION = "2.9"
 local DEBUG = false -- set true to find a hanging plugin
 
 -- Cross-platform temp location (Linux/macOS: TMPDIR or /tmp, Windows: TEMP/TMP).
 local TMP = os.getenv("TMPDIR") or os.getenv("TEMP") or os.getenv("TMP") or "/tmp"
-local PROGRESS_FILE = TMP .. "/rune-init-progress.log" -- only used when DEBUG = true
+
+-- Debug progress file path, set only when DEBUG = true. On Linux and macOS,
+-- mktemp makes a new file with a random name and mode 0600, so another local
+-- user cannot pre-create it. On Windows the temp folder is per user, and the
+-- file name includes the user name as well.
+local function debug_log_path()
+  if package.config:sub(1, 1) ~= "\\" and io.popen then
+    local dir = "'" .. TMP:gsub("'", "'\\''") .. "'"
+    local ok, p = pcall(io.popen, "mktemp " .. dir .. "/rune-init-progress.XXXXXX 2>/dev/null")
+    if ok and p then
+      local path = p:read("*l")
+      p:close()
+      if path and path ~= "" then return path end
+    end
+  end
+  local user = os.getenv("USERNAME") or os.getenv("USER") or os.getenv("LOGNAME") or "user"
+  user = user:gsub("[^%w_-]", "_")
+  return TMP .. "/rune-init-progress-" .. user .. ".log"
+end
+
+local PROGRESS_FILE = DEBUG and debug_log_path() or nil -- only used when DEBUG = true
 
 --==-- Over-rides
 rune.config.set("mouse", true)
